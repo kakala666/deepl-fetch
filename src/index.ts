@@ -16,4 +16,16 @@ export {
 } from './core/options.ts';
 export type { AppInfo } from './core/platform.ts';
 export type { RequestOptions } from './core/request-options.ts';
+export type {
+  GetLanguagesForResourceOptions,
+  GlossaryLanguagePair,
+  Language,
+  LanguageFeature,
+  LanguageInclude,
+  LanguageResource,
+  LanguageResourceName,
+  LanguageSupport,
+  ResourceFeature,
+} from './domains/languages/types.ts';
 export type { Usage, UsageDetail, UsageProduct } from './domains/usage/types.ts';
+export type * from './shared/language-codes.ts';

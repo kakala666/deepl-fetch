@@ -9,6 +9,15 @@ import {
   resolveServerUrl,
 } from '../core/options.ts';
 import type { RequestOptions } from '../core/request-options.ts';
+import * as languages from '../domains/languages/operations.ts';
+import type {
+  GetLanguagesForResourceOptions,
+  GlossaryLanguagePair,
+  Language,
+  LanguageResource,
+  LanguageResourceName,
+  LanguageSupport,
+} from '../domains/languages/types.ts';
 import * as usage from '../domains/usage/operations.ts';
 import type { Usage } from '../domains/usage/types.ts';
 
@@ -38,5 +47,59 @@ export class DeepLClient {
    */
   getUsage(options?: RequestOptions): Promise<Usage> {
     return usage.getUsage(this.http, options);
+  }
+
+  /**
+   * Queries source languages supported by DeepL API.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Fulfills with array of Language objects containing available source languages.
+   */
+  getSourceLanguages(options?: RequestOptions): Promise<readonly Language[]> {
+    return languages.getSourceLanguages(this.http, options);
+  }
+
+  /**
+   * Queries target languages supported by DeepL API.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Fulfills with array of Language objects containing available target languages.
+   */
+  getTargetLanguages(options?: RequestOptions): Promise<readonly Language[]> {
+    return languages.getTargetLanguages(this.http, options);
+  }
+
+  /**
+   * Queries language pairs supported for glossaries by DeepL API.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Fulfills with an array of GlossaryLanguagePair objects containing languages supported
+   *     for glossaries.
+   */
+  getGlossaryLanguagePairs(options?: RequestOptions): Promise<readonly GlossaryLanguagePair[]> {
+    return languages.getGlossaryLanguagePairs(this.http, options);
+  }
+
+  /**
+   * Retrieves the languages supported by a DeepL API resource, along with each language's
+   * status and the features it supports with that resource.
+   * @param resource The resource to query languages for, e.g. 'translate_text' or 'glossary'.
+   * @param options Optional settings; `include` adds beta languages and features, or features
+   *     relying on third-party providers.
+   * @returns An array of objects, one per supported language.
+   * @throws {ArgumentError} If the resource is empty.
+   */
+  getLanguagesForResource(
+    resource: LanguageResourceName,
+    options?: GetLanguagesForResourceOptions,
+  ): Promise<LanguageSupport[]> {
+    return languages.getLanguagesForResource(this.http, resource, options);
+  }
+
+  /**
+   * Retrieves the resources supported by the DeepL API, along with their features and whether
+   * each feature requires support from the source and/or target language.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @returns An array of objects, one per supported resource.
+   */
+  getLanguageResources(options?: RequestOptions): Promise<LanguageResource[]> {
+    return languages.getLanguageResources(this.http, options);
   }
 }

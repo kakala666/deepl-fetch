@@ -57,6 +57,23 @@ describe('error mapping', () => {
 
     await expect(makeDeeplClient(server).getUsage()).rejects.toThrow(/Error parsing response JSON/);
   });
+
+  it.each<[string, string, string, (client: deepl.DeepLClient) => Promise<unknown>]>([
+    ['source languages', '/v3/languages', 'null', (c) => c.getSourceLanguages()],
+    ['source languages', '/v3/languages', 'not json', (c) => c.getSourceLanguages()],
+    ['target languages', '/v3/languages', '{}', (c) => c.getTargetLanguages()],
+    ['glossary language pairs', '/v3/languages', '{}', (c) => c.getGlossaryLanguagePairs()],
+    ['languages for a resource', '/v3/languages', '{}', (c) => c.getLanguagesForResource('write')],
+    ['language resources', '/v3/languages/resources', '{}', (c) => c.getLanguageResources()],
+  ])('throws DeepLError for a malformed %s response at %s: %s', async (_, path, body, call) => {
+    const server = fakeServer();
+    server.on('GET', path).reply(200, body);
+
+    const error = (await call(makeDeeplClient(server)).catch((e) => e)) as Error;
+
+    expect(error).toBeInstanceOf(deepl.DeepLError);
+    expect(error.message).toMatch(/Error parsing response JSON/);
+  });
 });
 
 describe('DeepLError', () => {

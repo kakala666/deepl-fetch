@@ -7,6 +7,7 @@ import { type ErrorContext, isRetryableStatus, throwForStatus } from './status.t
 export interface HttpRequest {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
+  query?: URLSearchParams;
   errorContext?: ErrorContext;
   signal?: AbortSignal | undefined;
 }
@@ -110,7 +111,10 @@ export class HttpClient {
   }
 
   private async attempt(request: HttpRequest, timeoutMs: number): Promise<AttemptResult> {
-    const url = new URL(request.path, this.config.serverUrl);
+    // Appended rather than resolved, which keeps a path prefix of the server URL.
+    const url = new URL(this.config.serverUrl);
+    url.pathname = url.pathname.replace(/\/+$/, '') + request.path;
+    if (request.query) url.search = request.query.toString();
     const timeout = new IdleTimeout(timeoutMs, request.signal);
     try {
       const response = await this.config.fetch(url, {

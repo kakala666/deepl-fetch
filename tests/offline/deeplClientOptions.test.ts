@@ -66,6 +66,18 @@ describe('DeepLClient constructor', () => {
     expect(server.requests[0]?.url.origin).toBe('https://example.test');
   });
 
+  it.each([['https://example.test/prefix'], ['https://example.test/prefix/']])(
+    'keeps the path prefix of serverUrl %p',
+    async (url) => {
+      const server = fakeServer();
+      server.on('GET', '/prefix/v2/usage').reply(200, usage);
+
+      await makeDeeplClient(server, { serverUrl: url }).getUsage();
+
+      expect(server.requests[0]?.url.href).toBe('https://example.test/prefix/v2/usage');
+    },
+  );
+
   it('sends the configured headers with every request', async () => {
     const server = fakeServer();
     server.on('GET', '/v2/usage').reply(200, usage);
