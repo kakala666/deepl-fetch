@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "description": "Unofficial, dependency-free DeepL API client built on web-standard fetch. Runs on Bun, Node.js, Deno and edge runtimes. API-compatible port of deepl-node.",
   "license": "MIT",
+  "author": "kakala666",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kakala666/npm-fetch.git"
+  },
+  "homepage": "https://github.com/kakala666/npm-fetch#readme",
+  "bugs": "https://github.com/kakala666/npm-fetch/issues",
   "type": "module",
   "keywords": [
     "deepl",
