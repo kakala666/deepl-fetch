@@ -1,4 +1,6 @@
+import { VERSION } from '../version.ts';
 import { ArgumentError } from './errors.ts';
+import { type AppInfo, buildUserAgent } from './platform.ts';
 
 /** Options for the HTTP behaviour of a client. */
 export interface HttpClientOptions {
@@ -22,6 +24,15 @@ export interface HttpClientOptions {
    * Use it to route requests through a proxy agent, or to intercept requests in tests.
    */
   fetch?: typeof fetch;
+
+  /**
+   * Define if the library is allowed to send more detailed information about which platform
+   * it is running on with each API call. Defaults to true if undefined.
+   */
+  sendPlatformInfo?: boolean;
+
+  /** Identifies the application using this client library, will be sent in the `User-Agent` header. */
+  appInfo?: AppInfo;
 }
 
 /** Options that can be specified when constructing a DeepLClient. */
@@ -72,11 +83,14 @@ export function resolveMaxRetries(maxRetries: number | undefined): number {
 }
 
 /**
- * Builds the headers sent with every request: authorization and any custom headers from the
- * options. A custom header replaces the library's header of the same name in any casing.
+ * Builds the headers sent with every request: authorization, User-Agent and any custom headers
+ * from the options. A custom header replaces the library's header of the same name in any casing.
  */
 export function buildRequestHeaders(authKey: string, options: HttpClientOptions): Headers {
-  const headers = new Headers({ Authorization: `DeepL-Auth-Key ${authKey}` });
+  const headers = new Headers({
+    Authorization: `DeepL-Auth-Key ${authKey}`,
+    'User-Agent': buildUserAgent(VERSION, options.sendPlatformInfo !== false, options.appInfo),
+  });
   for (const [name, value] of Object.entries(options.headers ?? {})) {
     headers.set(name, value);
   }

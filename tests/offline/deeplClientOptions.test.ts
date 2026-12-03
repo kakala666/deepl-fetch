@@ -110,3 +110,47 @@ describe('DeepLClient constructor', () => {
     expect(() => makeDeeplClient(fakeServer(), { maxRetries })).toThrow(deepl.ArgumentError);
   });
 });
+
+const packageVersion: string = (await Bun.file('package.json').json()).version;
+
+describe('DeepLClient User-Agent', () => {
+  async function userAgentFor(options: deepl.DeepLClientOptions): Promise<string> {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').reply(200, usage);
+    await makeDeeplClient(server, options).getUsage();
+    return server.requests[0]?.headers.get('user-agent') ?? '';
+  }
+
+  it('sends the library name and package version', async () => {
+    expect(await userAgentFor({})).toStartWith(`deepl-fetch/${packageVersion}`);
+  });
+
+  it('sends the library version and platform info by default', async () => {
+    const userAgent = await userAgentFor({});
+    expect(userAgent).toContain('(');
+    expect(userAgent).toContain(` bun/${Bun.version}`);
+  });
+
+  it('sends the platform info when sendPlatformInfo is true', async () => {
+    expect(await userAgentFor({ sendPlatformInfo: true })).toContain(` bun/${Bun.version}`);
+  });
+
+  it('sends no platform info when sendPlatformInfo is false', async () => {
+    expect(await userAgentFor({ sendPlatformInfo: false })).toBe(`deepl-fetch/${packageVersion}`);
+  });
+
+  it.each([[undefined], [true], [false]])(
+    'appends appInfo when sendPlatformInfo is %s',
+    async (sendPlatformInfo) => {
+      const userAgent = await userAgentFor({
+        sendPlatformInfo,
+        appInfo: { appName: 'sampleCSApp', appVersion: '1.2.3' },
+      });
+      expect(userAgent).toEndWith(' sampleCSApp/1.2.3');
+    },
+  );
+
+  it('lets the headers option replace the User-Agent', async () => {
+    expect(await userAgentFor({ headers: { 'user-agent': 'mine/1' } })).toBe('mine/1');
+  });
+});
