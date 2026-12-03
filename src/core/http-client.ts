@@ -1,4 +1,4 @@
-import type { ConnectionError } from './errors.ts';
+import { ConnectionError } from './errors.ts';
 import { toConnectionError } from './network.ts';
 import { BackoffTimer } from './retry.ts';
 import { type ErrorContext, isRetryableStatus, throwForStatus } from './status.ts';
@@ -13,6 +13,7 @@ export interface HttpClientConfig {
   serverUrl: string;
   headers: Headers;
   maxRetries: number;
+  minTimeout: number;
   fetch: typeof fetch;
 }
 
@@ -20,6 +21,60 @@ type AttemptResult = { status: number; content: string } | { error: ConnectionEr
 
 function shouldRetry(result: AttemptResult): boolean {
   return 'error' in result ? result.error.shouldRetry : isRetryableStatus(result.status);
+}
+
+/**
+ * A timer that aborts its signal when it runs out; `restart` gives it its full time again.
+ * It bounds an attempt until the response headers arrive, and then each pause in the body.
+ */
+class IdleTimeout {
+  private readonly controller = new AbortController();
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(private readonly ms: number) {
+    this.restart();
+  }
+
+  get signal(): AbortSignal {
+    return this.controller.signal;
+  }
+
+  restart(): void {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(
+      () => this.controller.abort(new ConnectionError(`timeout of ${this.ms}ms exceeded`, true)),
+      this.ms,
+    );
+  }
+
+  clear(): void {
+    clearTimeout(this.timer);
+  }
+}
+
+/** Reads the body as text, restarting the timeout whenever data arrives. */
+async function readText(response: Response, timeout: IdleTimeout): Promise<string> {
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const aborted = new Promise<never>((_, reject) => {
+    const onAbort = () => {
+      reject(timeout.signal.reason);
+      reader.cancel().catch(() => {});
+    };
+    if (timeout.signal.aborted) onAbort();
+    else timeout.signal.addEventListener('abort', onAbort, { once: true });
+  });
+  const decoder = new TextDecoder();
+  let text = '';
+  for (;;) {
+    const { done, value } = await Promise.race([reader.read(), aborted]);
+    if (done) break;
+    timeout.restart();
+    text += decoder.decode(value, { stream: true });
+  }
+  // Cancelling the reader on timeout can end the stream before the race sees the rejection.
+  if (timeout.signal.aborted) throw timeout.signal.reason;
+  return text + decoder.decode();
 }
 
 export class HttpClient {
@@ -33,7 +88,8 @@ export class HttpClient {
     const backoff = new BackoffTimer();
     let result: AttemptResult;
     for (;;) {
-      result = await this.attempt(request);
+      const timeoutMs = Math.max(this.config.minTimeout, backoff.timeUntilDeadline());
+      result = await this.attempt(request, timeoutMs);
       if (!shouldRetry(result) || backoff.numRetries >= this.config.maxRetries) break;
       await backoff.sleepUntilDeadline();
     }
@@ -42,17 +98,25 @@ export class HttpClient {
     return result.content;
   }
 
-  private async attempt(request: HttpRequest): Promise<AttemptResult> {
+  private async attempt(request: HttpRequest, timeoutMs: number): Promise<AttemptResult> {
     const url = new URL(request.path, this.config.serverUrl);
+    const timeout = new IdleTimeout(timeoutMs);
     try {
       const response = await this.config.fetch(url, {
         method: request.method,
         headers: this.config.headers,
         redirect: 'manual',
+        signal: timeout.signal,
       });
-      return { status: response.status, content: await response.text() };
+      timeout.restart();
+      return { status: response.status, content: await readText(response, timeout) };
     } catch (error) {
+      if (timeout.signal.aborted && timeout.signal.reason instanceof ConnectionError) {
+        return { error: timeout.signal.reason };
+      }
       return { error: toConnectionError(error) };
+    } finally {
+      timeout.clear();
     }
   }
 }

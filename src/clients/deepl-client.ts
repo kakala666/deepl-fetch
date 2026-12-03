@@ -2,6 +2,7 @@ import { ArgumentError } from '../core/errors.ts';
 import { HttpClient } from '../core/http-client.ts';
 import {
   buildRequestHeaders,
+  DEFAULT_MIN_TIMEOUT,
   type DeepLClientOptions,
   resolveMaxRetries,
   resolveServerUrl,
@@ -21,6 +22,7 @@ export class DeepLClient {
       serverUrl: resolveServerUrl(key, options.serverUrl),
       headers: buildRequestHeaders(key, options),
       maxRetries: resolveMaxRetries(options.maxRetries),
+      minTimeout: options.minTimeout ?? DEFAULT_MIN_TIMEOUT,
       fetch: options.fetch ?? globalThis.fetch,
     });
   }

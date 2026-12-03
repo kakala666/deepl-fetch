@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import * as deepl from '../../src/index.ts';
 import { makeDeeplClient } from '../helpers/clients.ts';
-import { bunNetworkError, fakeServer, nodeNetworkError } from '../helpers/fake-server.ts';
+import {
+  bunNetworkError,
+  cutOffBodyResponse,
+  fakeServer,
+  nodeNetworkError,
+} from '../helpers/fake-server.ts';
 
 const usage = { character_count: 1, character_limit: 2 };
 
@@ -90,6 +95,104 @@ describe('HttpClient retries', () => {
     expect(error).toBeInstanceOf(deepl.ConnectionError);
     expect(error.message).toStartWith('Connection failure: ');
     expect(error.error).toBe(cause);
+    expect(error.shouldRetry).toBe(true);
+  });
+
+  it('retries a network error that carries no code', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').throws(new TypeError('error sending request'));
+    server.on('GET', '/v2/usage').reply(200, usage);
+
+    const result = await makeDeeplClient(server).getUsage();
+
+    expect(result.character?.count).toBe(1);
+  });
+
+  it('retries a response body cut off mid-read', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').replyWith(cutOffBodyResponse);
+    server.on('GET', '/v2/usage').reply(200, usage);
+
+    const result = await makeDeeplClient(server).getUsage();
+
+    expect(result.character?.count).toBe(1);
+  });
+
+  it('reports shouldRetry true for a response body cut off mid-read', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').replyWith(cutOffBodyResponse);
+
+    const error = await makeDeeplClient(server, { maxRetries: 0 })
+      .getUsage()
+      .catch((e) => e);
+
+    expect(error).toBeInstanceOf(deepl.ConnectionError);
+    expect(error.shouldRetry).toBe(true);
+  });
+
+  it('throws ConnectionError when the server does not answer in time', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').hangs();
+
+    const error = await makeDeeplClient(server, { maxRetries: 0, minTimeout: 200 })
+      .getUsage()
+      .catch((e) => e);
+
+    expect(error).toBeInstanceOf(deepl.ConnectionError);
+    expect(error.shouldRetry).toBe(true);
+  });
+
+  it('retries after a timeout', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').hangs();
+    server.on('GET', '/v2/usage').reply(200, usage);
+
+    const result = await makeDeeplClient(server, { maxRetries: 1, minTimeout: 200 }).getUsage();
+
+    expect(result.character?.count).toBe(1);
+  });
+
+  it('reads a response body that keeps arriving for longer than the timeout', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').replyWith(() => {
+      const encoder = new TextEncoder();
+      const parts = ['{"character_count": 1,', ' ', ' ', ' ', '"character_limit": 10}'];
+      const body = new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          const part = parts.shift();
+          if (part === undefined) {
+            controller.close();
+            return;
+          }
+          await Bun.sleep(400);
+          controller.enqueue(encoder.encode(part));
+        },
+      });
+      return new Response(body, { status: 200 });
+    });
+
+    // The only attempt has a timeout of about 1 s, from the backoff deadline; the body takes 2 s.
+    const result = await makeDeeplClient(server, { maxRetries: 0, minTimeout: 200 }).getUsage();
+
+    expect(result.character?.count).toBe(1);
+  });
+
+  it('times out a response body that stops arriving', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').replyWith(() => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"character_'));
+        },
+      });
+      return new Response(body, { status: 200 });
+    });
+
+    const error = await makeDeeplClient(server, { maxRetries: 0, minTimeout: 200 })
+      .getUsage()
+      .catch((e) => e);
+
+    expect(error).toBeInstanceOf(deepl.ConnectionError);
     expect(error.shouldRetry).toBe(true);
   });
 });

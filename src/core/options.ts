@@ -20,6 +20,13 @@ export interface HttpClientOptions {
   maxRetries?: number;
 
   /**
+   * Timeout for each HTTP request attempt, in milliseconds: sending the request and waiting for
+   * the response headers; while the response body is read, it bounds each pause between data.
+   * The default timeout if this value is unspecified is 10 seconds (10000).
+   */
+  minTimeout?: number;
+
+  /**
    * The fetch implementation used for every request; defaults to the runtime's global fetch.
    * Use it to route requests through a proxy agent, or to intercept requests in tests.
    */
@@ -48,6 +55,7 @@ export interface DeepLClientOptions extends HttpClientOptions {
 const PRO_SERVER_URL = 'https://api.deepl.com';
 const FREE_SERVER_URL = 'https://api-free.deepl.com';
 export const DEFAULT_MAX_RETRIES = 5;
+export const DEFAULT_MIN_TIMEOUT = 10_000;
 
 /** Returns true if the given auth key belongs to a DeepL API Free account. */
 export function isFreeAccountAuthKey(authKey: string): boolean {
