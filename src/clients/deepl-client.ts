@@ -37,6 +37,15 @@ import type {
   ReplaceMultilingualGlossaryDictionaryOptions,
   UpdateMultilingualGlossaryOptions,
 } from '../domains/multilingual-glossary/types.ts';
+import * as spokenTerms from '../domains/spoken-terms/operations.ts';
+import type {
+  CreateSpokenTermsOptions,
+  ReplaceSpokenTermsListOptions,
+  SpokenTerms,
+  SpokenTermsEntries,
+  SpokenTermsList,
+  UpdateSpokenTermsOptions,
+} from '../domains/spoken-terms/types.ts';
 import * as translate from '../domains/translate/operations.ts';
 import type { TextResult, TranslateTextOptions } from '../domains/translate/types.ts';
 import * as usage from '../domains/usage/operations.ts';
@@ -634,5 +643,107 @@ export class DeepLClient {
     options?: WaitOptions,
   ): Promise<DocumentStatus> {
     return documents.translateDocumentWaitUntilDone(this.http, handle, options);
+  }
+
+  /**
+   * Creates a spoken terms collection with the given name and term lists, one per language.
+   * Terms are trimmed and must not be empty or contain newlines or control characters.
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * @param name Name of the collection.
+   * @param termLists The terms of each language.
+   * @param options Optional `signal` and `extraBodyParameters`.
+   * @return The created collection.
+   * @throws {ArgumentError} If a language is empty or a term is invalid.
+   */
+  createSpokenTerms(
+    name: string,
+    termLists: SpokenTermsEntries[],
+    options?: CreateSpokenTermsOptions,
+  ): Promise<SpokenTerms> {
+    return spokenTerms.createSpokenTerms(this.http, name, termLists, options);
+  }
+
+  /**
+   * Lists the spoken terms collections of the account.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  listSpokenTerms(options?: RequestOptions): Promise<SpokenTerms[]> {
+    return spokenTerms.listSpokenTerms(this.http, options);
+  }
+
+  /**
+   * Retrieves a spoken terms collection, excluding the terms.
+   * @param collection The ID of the collection, or a SpokenTerms object.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  getSpokenTerms(collection: string | SpokenTerms, options?: RequestOptions): Promise<SpokenTerms> {
+    return spokenTerms.getSpokenTerms(this.http, collection, options);
+  }
+
+  /**
+   * Renames a spoken terms collection and merges term lists into it; only the options that are
+   * set are changed.
+   * @param collection The ID of the collection, or a SpokenTerms object.
+   * @param options The changes, see {@link UpdateSpokenTermsOptions}.
+   * @return The updated collection.
+   */
+  updateSpokenTerms(
+    collection: string | SpokenTerms,
+    options?: UpdateSpokenTermsOptions,
+  ): Promise<SpokenTerms> {
+    return spokenTerms.updateSpokenTerms(this.http, collection, options);
+  }
+
+  /**
+   * Retrieves the terms of one language of a spoken terms collection.
+   * @param collection The ID of the collection, or a SpokenTerms object.
+   * @param lang Language code of the term list.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  getSpokenTermsEntries(
+    collection: string | SpokenTerms,
+    lang: string,
+    options?: RequestOptions,
+  ): Promise<SpokenTermsEntries> {
+    return spokenTerms.getSpokenTermsEntries(this.http, collection, lang, options);
+  }
+
+  /**
+   * Replaces the term list of one language of a spoken terms collection, creating it if the
+   * collection has none.
+   * @param collection The ID of the collection, or a SpokenTerms object.
+   * @param entries The language and its new terms.
+   * @param options Optional `signal` and `extraBodyParameters`.
+   * @return Information about the replaced term list.
+   */
+  replaceSpokenTermsList(
+    collection: string | SpokenTerms,
+    entries: SpokenTermsEntries,
+    options?: ReplaceSpokenTermsListOptions,
+  ): Promise<SpokenTermsList> {
+    return spokenTerms.replaceSpokenTermsList(this.http, collection, entries, options);
+  }
+
+  /**
+   * Deletes a spoken terms collection.
+   * @param collection The ID of the collection, or a SpokenTerms object.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  deleteSpokenTerms(collection: string | SpokenTerms, options?: RequestOptions): Promise<void> {
+    return spokenTerms.deleteSpokenTerms(this.http, collection, options);
+  }
+
+  /**
+   * Deletes the term list of one language of a spoken terms collection.
+   * @param collection The ID of the collection, or a SpokenTerms object.
+   * @param lang Language code of the term list to delete.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  deleteSpokenTermsList(
+    collection: string | SpokenTerms,
+    lang: string,
+    options?: RequestOptions,
+  ): Promise<void> {
+    return spokenTerms.deleteSpokenTermsList(this.http, collection, lang, options);
   }
 }

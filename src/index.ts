@@ -25,6 +25,7 @@ export type * from './domains/document/types.ts';
 export type * from './domains/glossary/types.ts';
 export type * from './domains/languages/types.ts';
 export type * from './domains/multilingual-glossary/types.ts';
+export type * from './domains/spoken-terms/types.ts';
 export type * from './domains/style-profiles/types.ts';
 export type * from './domains/style-rules/types.ts';
 export type * from './domains/translate/types.ts';

@@ -90,14 +90,14 @@
 
 | 方法                     | 参考测试              | 状态 |
 | ------------------------ | --------------------- | ---- |
-| `createSpokenTerms`      | `spokenTerms.test.ts` | ⬜   |
-| `listSpokenTerms`        | `spokenTerms.test.ts` | ⬜   |
-| `getSpokenTerms`         | `spokenTerms.test.ts` | ⬜   |
-| `updateSpokenTerms`      | `spokenTerms.test.ts` | ⬜   |
-| `getSpokenTermsEntries`  | `spokenTerms.test.ts` | ⬜   |
-| `replaceSpokenTermsList` | `spokenTerms.test.ts` | ⬜   |
-| `deleteSpokenTerms`      | `spokenTerms.test.ts` | ⬜   |
-| `deleteSpokenTermsList`  | `spokenTerms.test.ts` | ⬜   |
+| `createSpokenTerms`      | `spokenTerms.test.ts` | ✅   |
+| `listSpokenTerms`        | `spokenTerms.test.ts` | ✅   |
+| `getSpokenTerms`         | `spokenTerms.test.ts` | ✅   |
+| `updateSpokenTerms`      | `spokenTerms.test.ts` | ✅   |
+| `getSpokenTermsEntries`  | `spokenTerms.test.ts` | ✅   |
+| `replaceSpokenTermsList` | `spokenTerms.test.ts` | ✅   |
+| `deleteSpokenTerms`      | `spokenTerms.test.ts` | ✅   |
+| `deleteSpokenTermsList`  | `spokenTerms.test.ts` | ✅   |
 
 ### style-rules
 

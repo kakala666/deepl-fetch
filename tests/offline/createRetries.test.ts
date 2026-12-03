@@ -48,6 +48,11 @@ const creates: [string, (client: deepl.DeepLClient) => Promise<unknown>, unknown
     (c) => c.translateDocumentUpload(new Uint8Array([120]), null, 'de', { filename: 'a.txt' }),
     { document_id: 'doc-id', document_key: 'doc-key' },
   ],
+  [
+    '/v3/spoken-terms',
+    (c) => c.createSpokenTerms('s', [{ lang: 'en', entries: ['a'] }]),
+    { spoken_terms_id: 's-1', name: 's', creation_time: '2026-10-23T17:15:53Z' },
+  ],
 ];
 
 describe.each(creates)('POST %s', (path, create, reply) => {
