@@ -54,7 +54,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test --allow-read --no-check tests/runtime/deno-smoke.ts
+      - run: deno test --allow-read --allow-net=proxy.example.com:3128 --no-check tests/runtime/deno-smoke.ts
 
   integration:
     name: Integration tests against deepl-mock

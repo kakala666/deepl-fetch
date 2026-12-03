@@ -1,4 +1,4 @@
-// Smoke test of the built package on Deno. Run with: deno test --allow-read tests/runtime/deno-smoke.ts
+// Smoke test of the built package on Deno. Run with: deno test --allow-read --allow-net=proxy.example.com:3128 tests/runtime/deno-smoke.ts
 
 import * as deepl from '../../dist/index.js';
 
