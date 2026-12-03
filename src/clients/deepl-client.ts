@@ -1,3 +1,4 @@
+import { clockFrom } from '../core/clock.ts';
 import { ArgumentError } from '../core/errors.ts';
 import { HttpClient } from '../core/http-client.ts';
 import {
@@ -25,6 +26,7 @@ export class DeepLClient {
       maxRetries: resolveMaxRetries(options.maxRetries),
       minTimeout: options.minTimeout ?? DEFAULT_MIN_TIMEOUT,
       fetch: options.fetch ?? globalThis.fetch,
+      clock: clockFrom(options),
     });
   }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { realClock } from '../../src/core/clock.ts';
 import * as deepl from '../../src/index.ts';
 import { makeDeeplClient } from '../helpers/clients.ts';
 import { fakeServer } from '../helpers/fake-server.ts';
@@ -44,7 +45,8 @@ describe('signal option', () => {
     const { signal, reason } = abortAfter(100);
     const started = Date.now();
 
-    const error = await makeDeeplClient(server)
+    // A real clock: the backoff sleep must actually be in progress when the signal aborts.
+    const error = await makeDeeplClient(server, { clock: realClock })
       .getUsage({ signal })
       .catch((e) => e);
 

@@ -1,3 +1,5 @@
+import type { Clock } from './clock.ts';
+
 const BACKOFF_INITIAL_MS = 1000;
 const BACKOFF_MAX_MS = 120_000;
 const BACKOFF_JITTER = 0.23;
@@ -10,41 +12,27 @@ const BACKOFF_MULTIPLIER = 1.6;
 export class BackoffTimer {
   private retries = 0;
   private backoff = BACKOFF_INITIAL_MS;
-  private deadline = Date.now() + BACKOFF_INITIAL_MS;
+  private deadline: number;
+
+  constructor(private readonly clock: Clock) {
+    this.deadline = clock.now() + BACKOFF_INITIAL_MS;
+  }
 
   get numRetries(): number {
     return this.retries;
   }
 
   timeUntilDeadline(): number {
-    return Math.max(this.deadline - Date.now(), 0);
+    return Math.max(this.deadline - this.clock.now(), 0);
   }
 
   /** Waits until the current deadline, then moves to the next attempt's deadline. */
   async sleepUntilDeadline(signal?: AbortSignal): Promise<void> {
-    await sleep(this.timeUntilDeadline(), signal);
+    await this.clock.sleep(this.timeUntilDeadline(), signal);
     this.backoff = Math.min(this.backoff * BACKOFF_MULTIPLIER, BACKOFF_MAX_MS);
     // Jitter as a proportion of the backoff: 0.1 multiplies it by a random value in [0.9, 1.1].
-    this.deadline = Date.now() + this.backoff * (1 + BACKOFF_JITTER * (2 * Math.random() - 1));
+    const jitter = 1 + BACKOFF_JITTER * (2 * this.clock.random() - 1);
+    this.deadline = this.clock.now() + this.backoff * jitter;
     this.retries++;
   }
-}
-
-/** Resolves after `ms` milliseconds; rejects with the signal's reason if it aborts first. */
-export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(signal.reason);
-      return;
-    }
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(signal?.reason);
-    };
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    signal?.addEventListener('abort', onAbort, { once: true });
-  });
 }

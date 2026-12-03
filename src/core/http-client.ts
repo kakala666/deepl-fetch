@@ -1,3 +1,4 @@
+import type { Clock } from './clock.ts';
 import { ConnectionError } from './errors.ts';
 import { toConnectionError } from './network.ts';
 import { BackoffTimer } from './retry.ts';
@@ -16,6 +17,7 @@ export interface HttpClientConfig {
   maxRetries: number;
   minTimeout: number;
   fetch: typeof fetch;
+  clock: Clock;
 }
 
 type AttemptResult = { status: number; content: string } | { error: ConnectionError };
@@ -94,7 +96,7 @@ export class HttpClient {
    */
   async request(request: HttpRequest): Promise<string> {
     request.signal?.throwIfAborted();
-    const backoff = new BackoffTimer();
+    const backoff = new BackoffTimer(this.config.clock);
     let result: AttemptResult;
     for (;;) {
       const timeoutMs = Math.max(this.config.minTimeout, backoff.timeUntilDeadline());

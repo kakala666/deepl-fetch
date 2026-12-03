@@ -156,7 +156,7 @@ describe('HttpClient retries', () => {
     const server = fakeServer();
     server.on('GET', '/v2/usage').replyWith(() => {
       const encoder = new TextEncoder();
-      const parts = ['{"character_count": 1,', ' ', ' ', ' ', '"character_limit": 10}'];
+      const parts = ['{"character_count": 1,', ' ', '"character_limit": 10}'];
       const body = new ReadableStream<Uint8Array>({
         async pull(controller) {
           const part = parts.shift();
@@ -164,14 +164,15 @@ describe('HttpClient retries', () => {
             controller.close();
             return;
           }
-          await Bun.sleep(400);
+          await Bun.sleep(500);
           controller.enqueue(encoder.encode(part));
         },
       });
       return new Response(body, { status: 200 });
     });
 
-    // The only attempt has a timeout of about 1 s, from the backoff deadline; the body takes 2 s.
+    // The only attempt has a timeout of 1 s, from the backoff deadline; the body takes 1.5 s
+    // in pauses of 0.5 s.
     const result = await makeDeeplClient(server, { maxRetries: 0, minTimeout: 200 }).getUsage();
 
     expect(result.character?.count).toBe(1);
