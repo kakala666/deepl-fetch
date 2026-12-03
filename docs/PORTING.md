@@ -153,10 +153,13 @@
 
 ## deepl-fetch/fs（文件路径版）
 
-| 方法                                        | 对应 deepl-node                     | 状态 |
-| ------------------------------------------- | ----------------------------------- | ---- |
-| `translateDocument`（路径输入输出）         | `DeepLClient.translateDocument`     | ⬜   |
-| `createGlossaryWithCsv`（路径输入）         | `DeepLClient.createGlossaryWithCsv` | ⬜   |
-| `importTranslationMemoryFromFilepath`       | 同名方法                            | ⬜   |
-| `exportTranslationMemoryToFilepath`         | 同名方法                            | ⬜   |
-| `FileSystemPort` 契约（Bun 实现、标准实现） | —                                   | ⬜   |
+| 方法                                          | 对应 deepl-node                               | 状态 |
+| --------------------------------------------- | --------------------------------------------- | ---- |
+| `translateDocument`（路径输入输出）           | `DeepLClient.translateDocument`               | ✅   |
+| `translateDocumentUpload`（路径输入）         | `DeepLClient.translateDocumentUpload`         | ✅   |
+| `translateDocumentDownload`（路径输出）       | `DeepLClient.translateDocumentDownload`       | ✅   |
+| `createGlossaryWithCsv`（路径输入）           | `DeepLClient.createGlossaryWithCsv`           | ✅   |
+| `importTranslationMemoryFromFilepath`         | 同名方法                                      | ✅   |
+| `exportTranslationMemoryToFilepath`           | 同名方法                                      | ✅   |
+| `downloadTranslationMemoryExport`（路径输出） | `DeepLClient.downloadTranslationMemoryExport` | ✅   |
+| `FileSystemPort` 契约（Bun 实现、标准实现）   | —                                             | ✅   |
