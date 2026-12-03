@@ -15,6 +15,10 @@ export interface RecordedRequest {
   url: URL;
   headers: Headers;
   body: string;
+  /** The body parsed as JSON. */
+  json(): unknown;
+  /** The body parsed as a URL-encoded form. */
+  form(): URLSearchParams;
 }
 
 type Handler = (request: Request) => Response | Promise<Response>;
@@ -96,11 +100,14 @@ export function fakeServer(): FakeServer {
   const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const request = new Request(input, init);
     const url = new URL(request.url);
+    const body = await request.clone().text();
     requests.push({
       method: request.method,
       url,
       headers: request.headers,
-      body: await request.clone().text(),
+      body,
+      json: () => JSON.parse(body),
+      form: () => new URLSearchParams(body),
     });
     const route = routes.find(
       (r) => r.remaining > 0 && r.method === request.method && r.path === url.pathname,

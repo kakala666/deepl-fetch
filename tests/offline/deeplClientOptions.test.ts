@@ -101,6 +101,35 @@ describe('DeepLClient constructor', () => {
     },
   );
 
+  it("keeps the library's Content-Type when the headers option sets one", async () => {
+    const server = fakeServer();
+    server.on('POST', '/v2/translate').reply(200, {
+      translations: [{ detected_source_language: 'EN', text: 'a' }],
+    });
+
+    await makeDeeplClient(server, { headers: { 'content-type': 'text/plain' } }).translateText(
+      'a',
+      null,
+      'de',
+    );
+
+    expect(server.requests[0]?.headers.get('content-type')).toBe('application/json');
+  });
+
+  it('ignores the body and connection headers of the headers option', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').reply(200, usage);
+
+    await makeDeeplClient(server, {
+      headers: { 'Content-Type': 'text/plain', 'Transfer-Encoding': 'chunked', 'X-Kept': '1' },
+    }).getUsage();
+
+    const headers = server.requests[0]?.headers;
+    expect(headers?.get('content-type')).toBeNull();
+    expect(headers?.get('transfer-encoding')).toBeNull();
+    expect(headers?.get('x-kept')).toBe('1');
+  });
+
   it.each([
     [''],
     ['api.deepl.com'],

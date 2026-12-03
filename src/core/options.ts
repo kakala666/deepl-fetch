@@ -1,5 +1,6 @@
 import { VERSION } from '../version.ts';
 import { ArgumentError } from './errors.ts';
+import type { Logger } from './logger.ts';
 import { type AppInfo, buildUserAgent } from './platform.ts';
 
 /** Options for the HTTP behaviour of a client. */
@@ -8,7 +9,8 @@ export interface HttpClientOptions {
    * HTTP headers attached to every HTTP request. By default, no extra headers are used. Note that
    * during client initialization headers for Authorization and User-Agent are added. A header in
    * this option replaces the library's header of the same name (in any casing), including
-   * Authorization and User-Agent.
+   * Authorization and User-Agent. Content-Type, Content-Length, Transfer-Encoding and Host
+   * headers in this option are ignored.
    */
   headers?: Record<string, string>;
 
@@ -40,6 +42,12 @@ export interface HttpClientOptions {
 
   /** Identifies the application using this client library, will be sent in the `User-Agent` header. */
   appInfo?: AppInfo;
+
+  /**
+   * Receives log messages: requests, responses and retries at info level, request and response
+   * bodies at debug level. Pass `console` to print them. By default nothing is logged.
+   */
+  logger?: Logger;
 }
 
 /** Options that can be specified when constructing a DeepLClient. */
@@ -56,6 +64,13 @@ const PRO_SERVER_URL = 'https://api.deepl.com';
 const FREE_SERVER_URL = 'https://api-free.deepl.com';
 export const DEFAULT_MAX_RETRIES = 5;
 export const DEFAULT_MIN_TIMEOUT = 10_000;
+
+const IGNORED_CUSTOM_HEADERS = new Set([
+  'content-type',
+  'content-length',
+  'transfer-encoding',
+  'host',
+]);
 
 /** Returns true if the given auth key belongs to a DeepL API Free account. */
 export function isFreeAccountAuthKey(authKey: string): boolean {
@@ -100,6 +115,8 @@ export function buildRequestHeaders(authKey: string, options: HttpClientOptions)
     'User-Agent': buildUserAgent(VERSION, options.sendPlatformInfo !== false, options.appInfo),
   });
   for (const [name, value] of Object.entries(options.headers ?? {})) {
+    // The request body and connection decide these, per request.
+    if (IGNORED_CUSTOM_HEADERS.has(name.toLowerCase())) continue;
     headers.set(name, value);
   }
   return headers;

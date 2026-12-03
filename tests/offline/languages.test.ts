@@ -60,16 +60,14 @@ describe('DeepLClient.getTargetLanguages', () => {
 
   it('standardizes the casing of regional language codes', async () => {
     const server = fakeServer();
-    server
-      .on('GET', '/v3/languages')
-      .reply(200, [
-        {
-          lang: 'EN-us',
-          name: 'English (American)',
-          usable_as_source: false,
-          usable_as_target: true,
-        },
-      ]);
+    server.on('GET', '/v3/languages').reply(200, [
+      {
+        lang: 'EN-us',
+        name: 'English (American)',
+        usable_as_source: false,
+        usable_as_target: true,
+      },
+    ]);
 
     const result = await makeDeeplClient(server).getTargetLanguages();
 

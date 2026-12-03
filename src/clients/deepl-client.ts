@@ -1,6 +1,7 @@
 import { clockFrom } from '../core/clock.ts';
 import { ArgumentError } from '../core/errors.ts';
 import { HttpClient } from '../core/http-client.ts';
+import { silentLogger } from '../core/logger.ts';
 import {
   buildRequestHeaders,
   DEFAULT_MIN_TIMEOUT,
@@ -18,8 +19,11 @@ import type {
   LanguageResourceName,
   LanguageSupport,
 } from '../domains/languages/types.ts';
+import * as translate from '../domains/translate/operations.ts';
+import type { TextResult, TranslateTextOptions } from '../domains/translate/types.ts';
 import * as usage from '../domains/usage/operations.ts';
 import type { Usage } from '../domains/usage/types.ts';
+import type { SourceLanguageCodeInput, TargetLanguageCodeInput } from '../shared/language-codes.ts';
 
 export class DeepLClient {
   private readonly http: HttpClient;
@@ -36,6 +40,7 @@ export class DeepLClient {
       minTimeout: options.minTimeout ?? DEFAULT_MIN_TIMEOUT,
       fetch: options.fetch ?? globalThis.fetch,
       clock: clockFrom(options),
+      logger: options.logger ?? silentLogger,
     });
   }
 
@@ -101,5 +106,25 @@ export class DeepLClient {
    */
   getLanguageResources(options?: RequestOptions): Promise<LanguageResource[]> {
     return languages.getLanguageResources(this.http, options);
+  }
+
+  /**
+   * Translates specified text string or array of text strings into the target language.
+   * @param texts Text string or array of strings containing input text(s) to translate.
+   * @param sourceLang Language code of input text language, or null (or undefined) to use
+   *     auto-detection.
+   * @param targetLang Language code of language to translate into.
+   * @param options Optional TranslateTextOptions object containing additional options
+   *     controlling translation.
+   * @return Fulfills with a TextResult object or an array of TextResult objects corresponding to
+   *     input texts; use the `TextResult.text` property to access the translated text.
+   */
+  translateText<T extends string | string[]>(
+    texts: T,
+    sourceLang: SourceLanguageCodeInput | null,
+    targetLang: TargetLanguageCodeInput,
+    options?: TranslateTextOptions,
+  ): Promise<T extends string ? TextResult : TextResult[]> {
+    return translate.translateText(this.http, texts, sourceLang, targetLang, options);
   }
 }

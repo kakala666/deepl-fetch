@@ -197,3 +197,71 @@ describe('HttpClient retries', () => {
     expect(error.shouldRetry).toBe(true);
   });
 });
+
+describe('HttpClient logging', () => {
+  function recordingLogger() {
+    const debug: string[] = [];
+    const info: string[] = [];
+    const logger: deepl.Logger = {
+      debug: (message) => debug.push(message),
+      info: (message) => info.push(message),
+    };
+    return { logger, debug, info };
+  }
+
+  it('logs request, trace and response details at debug level', async () => {
+    const server = fakeServer();
+    server
+      .on('POST', '/v2/translate')
+      .reply(
+        200,
+        { translations: [{ detected_source_language: 'EN', text: 'a', billed_characters: 1 }] },
+        { 'x-trace-id': 'trace-1' },
+      );
+    const { logger, debug } = recordingLogger();
+
+    await makeDeeplClient(server, { logger }).translateText('Hello', null, 'de');
+
+    expect(debug).toHaveLength(3);
+    expect(debug[0]).toStartWith('Request details: ');
+    expect(debug[0]).toContain('"Hello"');
+    expect(debug[1]).toBe('Trace details:, xTraceId = trace-1');
+    expect(debug[2]).toStartWith('Response details:, content = ');
+  });
+
+  it('logs the request and the response status at info level', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').reply(200, usage);
+    const { logger, info } = recordingLogger();
+
+    await makeDeeplClient(server, { logger }).getUsage();
+
+    expect(info).toEqual([
+      'Request to DeepL API GET /v2/usage',
+      'DeepL API response GET /v2/usage 200',
+    ]);
+  });
+
+  it('logs each retry at info level', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').reply(503);
+    server.on('GET', '/v2/usage').reply(200, usage);
+    const { logger, info } = recordingLogger();
+
+    await makeDeeplClient(server, { logger }).getUsage();
+
+    expect(
+      info.some((message) => message.startsWith('Starting retry 1 for request GET /v2/usage')),
+    ).toBe(true);
+  });
+
+  it('never logs the auth key', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/usage').reply(200, usage);
+    const { logger, debug, info } = recordingLogger();
+
+    await makeDeeplClient(server, { logger, authKey: 'secret-key' }).getUsage();
+
+    expect([...debug, ...info].join('\n')).not.toContain('secret-key');
+  });
+});

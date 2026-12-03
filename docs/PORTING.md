@@ -28,17 +28,17 @@
 
 | 方法                       | 参考测试            | 状态 |
 | -------------------------- | ------------------- | ---- |
-| `getSourceLanguages`       | `languages.test.ts` | ⬜   |
-| `getTargetLanguages`       | `languages.test.ts` | ⬜   |
-| `getGlossaryLanguagePairs` | `languages.test.ts` | ⬜   |
-| `getLanguageResources`     | `languages.test.ts` | ⬜   |
-| `getLanguagesForResource`  | `languages.test.ts` | ⬜   |
+| `getSourceLanguages`       | `languages.test.ts` | ✅   |
+| `getTargetLanguages`       | `languages.test.ts` | ✅   |
+| `getGlossaryLanguagePairs` | `languages.test.ts` | ✅   |
+| `getLanguageResources`     | `languages.test.ts` | ✅   |
+| `getLanguagesForResource`  | `languages.test.ts` | ✅   |
 
 ### translate
 
 | 方法            | 参考测试                | 状态 |
 | --------------- | ----------------------- | ---- |
-| `translateText` | `translateText.test.ts` | ⬜   |
+| `translateText` | `translateText.test.ts` | ✅   |
 
 ### write
 
