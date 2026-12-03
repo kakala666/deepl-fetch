@@ -1,10 +1,84 @@
-/** Options for the DeepLClient constructor. */
-export interface DeepLClientOptions {
-  /** Base URL of the DeepL API, for example to use a mock server. */
-  serverUrl?: string;
+import { ArgumentError } from './errors.ts';
+
+/** Options for the HTTP behaviour of a client. */
+export interface HttpClientOptions {
+  /**
+   * HTTP headers attached to every HTTP request. By default, no extra headers are used. Note that
+   * during client initialization headers for Authorization and User-Agent are added. A header in
+   * this option replaces the library's header of the same name (in any casing), including
+   * Authorization and User-Agent.
+   */
+  headers?: Record<string, string>;
+
+  /**
+   * The maximum number of retries after the first attempt, per request. By default, 5 retries
+   * are made (6 attempts in total); 0 disables retries. A negative or non-integer value throws
+   * an ArgumentError.
+   */
+  maxRetries?: number;
+
   /**
    * The fetch implementation used for every request; defaults to the runtime's global fetch.
    * Use it to route requests through a proxy agent, or to intercept requests in tests.
    */
   fetch?: typeof fetch;
+}
+
+/** Options that can be specified when constructing a DeepLClient. */
+export interface DeepLClientOptions extends HttpClientOptions {
+  /**
+   * Base URL of DeepL API, can be overridden for example for testing purposes. Must be an
+   * absolute http/https URL. By default, the correct DeepL API URL is selected based on the
+   * user account type (free or paid).
+   */
+  serverUrl?: string;
+}
+
+const PRO_SERVER_URL = 'https://api.deepl.com';
+const FREE_SERVER_URL = 'https://api-free.deepl.com';
+export const DEFAULT_MAX_RETRIES = 5;
+
+/** Returns true if the given auth key belongs to a DeepL API Free account. */
+export function isFreeAccountAuthKey(authKey: string): boolean {
+  return authKey.endsWith(':fx');
+}
+
+/** The server URL the client sends requests to: the option, or the API matching the key. */
+export function resolveServerUrl(authKey: string, serverUrl: string | undefined): string {
+  if (serverUrl === undefined) {
+    return isFreeAccountAuthKey(authKey) ? FREE_SERVER_URL : PRO_SERVER_URL;
+  }
+  // The value is left out of the message: it may contain credentials (user:password@).
+  const message = 'serverUrl must be an absolute http or https URL with a host';
+  let url: URL;
+  try {
+    url = new URL(serverUrl);
+  } catch {
+    throw new ArgumentError(message);
+  }
+  if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.hostname === '') {
+    throw new ArgumentError(message);
+  }
+  return serverUrl;
+}
+
+/** The validated maximum number of retries per request. */
+export function resolveMaxRetries(maxRetries: number | undefined): number {
+  if (maxRetries === undefined) return DEFAULT_MAX_RETRIES;
+  if (!Number.isInteger(maxRetries) || maxRetries < 0) {
+    throw new ArgumentError(`maxRetries must be a non-negative integer, got: ${maxRetries}`);
+  }
+  return maxRetries;
+}
+
+/**
+ * Builds the headers sent with every request: authorization and any custom headers from the
+ * options. A custom header replaces the library's header of the same name in any casing.
+ */
+export function buildRequestHeaders(authKey: string, options: HttpClientOptions): Headers {
+  const headers = new Headers({ Authorization: `DeepL-Auth-Key ${authKey}` });
+  for (const [name, value] of Object.entries(options.headers ?? {})) {
+    headers.set(name, value);
+  }
+  return headers;
 }

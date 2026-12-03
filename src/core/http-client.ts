@@ -5,6 +5,8 @@ export interface HttpRequest {
 
 export interface HttpClientConfig {
   serverUrl: string;
+  headers: Headers;
+  maxRetries: number;
   fetch: typeof fetch;
 }
 
@@ -13,7 +15,10 @@ export class HttpClient {
 
   async request(request: HttpRequest): Promise<string> {
     const url = new URL(request.path, this.config.serverUrl);
-    const response = await this.config.fetch(url, { method: request.method });
+    const response = await this.config.fetch(url, {
+      method: request.method,
+      headers: this.config.headers,
+    });
     return response.text();
   }
 }
