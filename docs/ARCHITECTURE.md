@@ -88,11 +88,11 @@ tests/
 
 ### 领域模块内部
 
-| 文件 | 职责 |
-|---|---|
-| `types.ts` | 公开类型（选项、结果）和内部使用的原始 API 响应类型 |
-| `request.ts` | 选项 → 请求体，参数校验（不合法时抛 `ArgumentError`） |
-| `parse.ts` | 原始 JSON → 公开的数据模型 |
+| 文件            | 职责                                                    |
+| --------------- | ------------------------------------------------------- |
+| `types.ts`      | 公开类型（选项、结果）和内部使用的原始 API 响应类型     |
+| `request.ts`    | 选项 → 请求体，参数校验（不合法时抛 `ArgumentError`）   |
+| `parse.ts`      | 原始 JSON → 公开的数据模型                              |
 | `operations.ts` | `(http, ...args) => Promise<T>`：request → http → parse |
 
 门面类只做委托：
@@ -122,7 +122,7 @@ interface ClientOptions {
   maxRetries?: number;
   minTimeout?: number;
   proxy?: ProxyConfig | string; // Bun、Deno 原生支持；Node 上抛出错误并提示改用 fetch 注入
-  fetch?: typeof fetch;         // 注入点：测试、代理、自定义 agent
+  fetch?: typeof fetch; // 注入点：测试、代理、自定义 agent
   logger?: Logger;
   sendPlatformInfo?: boolean;
   appInfo?: AppInfo;
