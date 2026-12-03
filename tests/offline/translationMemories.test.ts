@@ -548,9 +548,7 @@ describe('DeepLClient.importTranslationMemory', () => {
 
     await makeDeeplClient(server).importTranslationMemory(input(), options);
 
-    expect(
-      (server.requests[0]?.json() as { source_file: { file_name: string } }).source_file.file_name,
-    ).toBe(fileName);
+    expect(server.requests[0]?.json()).toMatchObject({ source_file: { file_name: fileName } });
   });
 
   it('wraps the ArgumentError for content without fileName or displayName', async () => {
