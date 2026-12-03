@@ -51,11 +51,11 @@
 
 | 方法                             | 参考测试                    | 状态 |
 | -------------------------------- | --------------------------- | ---- |
-| `translateDocumentUpload`        | `translateDocument.test.ts` | ⬜   |
-| `translateDocumentGetStatus`     | `translateDocument.test.ts` | ⬜   |
-| `translateDocumentWaitUntilDone` | `translateDocument.test.ts` | ⬜   |
-| `translateDocumentDownload`      | `translateDocument.test.ts` | ⬜   |
-| `translateDocument`              | `translateDocument.test.ts` | ⬜   |
+| `translateDocumentUpload`        | `translateDocument.test.ts` | ✅   |
+| `translateDocumentGetStatus`     | `translateDocument.test.ts` | ✅   |
+| `translateDocumentWaitUntilDone` | `translateDocument.test.ts` | ✅   |
+| `translateDocumentDownload`      | `translateDocument.test.ts` | ✅   |
+| `translateDocument`              | `translateDocument.test.ts` | ✅   |
 
 ### glossary（v2）
 

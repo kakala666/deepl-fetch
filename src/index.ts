@@ -20,6 +20,8 @@ export {
 } from './core/options.ts';
 export type { AppInfo } from './core/platform.ts';
 export type * from './core/request-options.ts';
+export { DocumentTranslationError } from './domains/document/errors.ts';
+export type * from './domains/document/types.ts';
 export type * from './domains/glossary/types.ts';
 export type * from './domains/languages/types.ts';
 export type * from './domains/multilingual-glossary/types.ts';

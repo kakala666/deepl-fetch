@@ -33,13 +33,16 @@ export interface HttpClientConfig {
   logger: Logger;
 }
 
+/** A response: its body read as text, or for a streamed 2xx response, the body stream. */
+type Received =
+  | { status: number; content: string }
+  | { status: number; stream: ReadableStream<Uint8Array> };
+
 /**
  * The outcome of one attempt: a response, or a connection error. `unsent` marks a request that
  * never reached the server; `cutOff` a response whose body failed mid-read.
  */
-type AttemptResult =
-  | { status: number; content: string }
-  | { error: ConnectionError; unsent: boolean; cutOff: boolean };
+type AttemptResult = Received | { error: ConnectionError; unsent: boolean; cutOff: boolean };
 
 function shouldRetry(result: AttemptResult, createsResource: boolean): boolean {
   if ('error' in result) {
@@ -84,29 +87,97 @@ class IdleTimeout {
   }
 }
 
-/** Reads the body as text, restarting the timeout whenever data arrives. */
+/**
+ * Reads a body chunk by chunk, restarting the timeout whenever data arrives. A pending read
+ * rejects with the timeout's reason when it aborts.
+ */
+class TimedReader {
+  private readonly reader: ReadableStreamDefaultReader<Uint8Array>;
+  private readonly aborted: Promise<never>;
+
+  constructor(
+    body: ReadableStream<Uint8Array>,
+    private readonly timeout: IdleTimeout,
+  ) {
+    const reader = body.getReader();
+    this.reader = reader;
+    this.aborted = new Promise<never>((_, reject) => {
+      const onAbort = () => {
+        reject(timeout.signal.reason);
+        reader.cancel().catch(() => {});
+      };
+      if (timeout.signal.aborted) onAbort();
+      else timeout.signal.addEventListener('abort', onAbort, { once: true });
+    });
+    // Observed by every read; this keeps a late abort from being an unhandled rejection.
+    this.aborted.catch(() => {});
+  }
+
+  /** The next chunk, or undefined at the end of the body. */
+  async read(): Promise<Uint8Array | undefined> {
+    const { done, value } = await Promise.race([this.reader.read(), this.aborted]);
+    // Cancelling the reader on timeout can end the stream before the race sees the rejection.
+    if (this.timeout.signal.aborted) throw this.timeout.signal.reason;
+    if (done) return undefined;
+    this.timeout.restart();
+    return value;
+  }
+
+  cancel(reason?: unknown): Promise<void> {
+    return this.reader.cancel(reason);
+  }
+}
+
 async function readText(response: Response, timeout: IdleTimeout): Promise<string> {
   if (!response.body) return '';
-  const reader = response.body.getReader();
-  const aborted = new Promise<never>((_, reject) => {
-    const onAbort = () => {
-      reject(timeout.signal.reason);
-      reader.cancel().catch(() => {});
-    };
-    if (timeout.signal.aborted) onAbort();
-    else timeout.signal.addEventListener('abort', onAbort, { once: true });
-  });
+  const reader = new TimedReader(response.body, timeout);
   const decoder = new TextDecoder();
   let text = '';
-  for (;;) {
-    const { done, value } = await Promise.race([reader.read(), aborted]);
-    if (done) break;
-    timeout.restart();
-    text += decoder.decode(value, { stream: true });
+  for (let chunk = await reader.read(); chunk !== undefined; chunk = await reader.read()) {
+    text += decoder.decode(chunk, { stream: true });
   }
-  // Cancelling the reader on timeout can end the stream before the race sees the rejection.
-  if (timeout.signal.aborted) throw timeout.signal.reason;
   return text + decoder.decode();
+}
+
+/**
+ * The body as a stream that keeps the attempt's timeout running while it is read. A read that
+ * fails, cut off or timed out, errors the stream with a retryable ConnectionError; a caller
+ * abort errors it with the caller's reason.
+ */
+function timedStream(
+  body: ReadableStream<Uint8Array>,
+  timeout: IdleTimeout,
+  callerSignal: AbortSignal | undefined,
+): ReadableStream<Uint8Array> {
+  const reader = new TimedReader(body, timeout);
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const chunk = await reader.read();
+        if (chunk === undefined) {
+          timeout.clear();
+          controller.close();
+        } else {
+          controller.enqueue(chunk);
+        }
+      } catch (error) {
+        timeout.clear();
+        if (callerSignal?.aborted) {
+          controller.error(callerSignal.reason);
+        } else if (error instanceof ConnectionError) {
+          controller.error(error);
+        } else {
+          const cutOff = toConnectionError(error);
+          cutOff.shouldRetry = true;
+          controller.error(cutOff);
+        }
+      }
+    },
+    cancel(reason) {
+      timeout.clear();
+      return reader.cancel(reason);
+    },
+  });
 }
 
 /**
@@ -142,11 +213,35 @@ function describeBody(request: HttpRequest): string {
 export class HttpClient {
   constructor(private readonly config: HttpClientConfig) {}
 
+  /** The clock of this client, for operations that wait, such as polling. */
+  get clock(): Clock {
+    return this.config.clock;
+  }
+
+  /** The logger of this client. */
+  get logger(): Logger {
+    return this.config.logger;
+  }
+
   /**
    * Sends the request, retrying transient failures with exponential backoff, and returns the
    * body of a 2xx response; throws a DeepLError otherwise.
    */
   async request(request: HttpRequest): Promise<string> {
+    const received = await this.send(request, false);
+    return 'content' in received ? received.content : '';
+  }
+
+  /**
+   * Like request(), but returns the body of a 2xx response as a stream, for downloads. The
+   * attempt's timeout bounds each pause while the stream is read.
+   */
+  async requestStream(request: HttpRequest): Promise<ReadableStream<Uint8Array>> {
+    const received = await this.send(request, true);
+    return 'stream' in received ? received.stream : new Blob([received.content]).stream();
+  }
+
+  private async send(request: HttpRequest, streamBody: boolean): Promise<Received> {
     request.signal?.throwIfAborted();
     const { logger } = this.config;
     const target = `${request.method} ${request.path}`;
@@ -157,7 +252,7 @@ export class HttpClient {
     let result: AttemptResult;
     for (;;) {
       const timeoutMs = Math.max(this.config.minTimeout, backoff.timeUntilDeadline());
-      result = await this.attempt(request, timeoutMs);
+      result = await this.attempt(request, timeoutMs, streamBody);
       if (!shouldRetry(result, createsResource) || backoff.numRetries >= this.config.maxRetries) {
         break;
       }
@@ -179,6 +274,7 @@ export class HttpClient {
       throw result.error;
     }
     logger.info(`DeepL API response ${target} ${result.status}`);
+    if ('stream' in result) return result;
     logger.debug(withDetails('Response details:', { content: result.content }));
     try {
       throwForStatus(result.status, result.content, request.errorContext ?? 'default');
@@ -189,10 +285,14 @@ export class HttpClient {
       }
       throw error;
     }
-    return result.content;
+    return result;
   }
 
-  private async attempt(request: HttpRequest, timeoutMs: number): Promise<AttemptResult> {
+  private async attempt(
+    request: HttpRequest,
+    timeoutMs: number,
+    streamBody: boolean,
+  ): Promise<AttemptResult> {
     // Appended rather than resolved, which keeps a path prefix of the server URL.
     const url = new URL(this.config.serverUrl);
     url.pathname = url.pathname.replace(/\/+$/, '') + request.path;
@@ -202,6 +302,7 @@ export class HttpClient {
     const { headers, body } = encodeBody(this.config.headers, request.body);
     const timeout = new IdleTimeout(timeoutMs, request.signal);
     let responded = false;
+    let streaming = false;
     try {
       const response = await this.config.fetch(url, {
         method: request.method,
@@ -215,6 +316,14 @@ export class HttpClient {
       this.config.logger.debug(
         withDetails('Trace details:', { xTraceId: response.headers.get('x-trace-id') }),
       );
+      if (streamBody && response.ok && response.body) {
+        // The stream's reader clears the timeout when the body ends or fails.
+        streaming = true;
+        return {
+          status: response.status,
+          stream: timedStream(response.body, timeout, request.signal),
+        };
+      }
       return { status: response.status, content: await readText(response, timeout) };
     } catch (error) {
       // Caller cancellation is never wrapped or retried.
@@ -226,7 +335,7 @@ export class HttpClient {
         cutOff: responded,
       };
     } finally {
-      timeout.clear();
+      if (!streaming) timeout.clear();
     }
   }
 }

@@ -16,6 +16,15 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
+/** Options for methods that poll until an operation completes. */
+export interface WaitOptions extends RequestOptions {
+  /**
+   * Maximum time to wait in milliseconds; when it expires, the method rejects with a
+   * DeepLError. Status is polled every 5 seconds. If unset, the method waits without limit.
+   */
+  timeoutMs?: number;
+}
+
 /** Options for requests that send a body, extended by the options of each operation. */
 export interface BaseRequestOptions extends RequestOptions {
   /**

@@ -3,6 +3,7 @@ import { realClock } from '../../src/core/clock.ts';
 import * as deepl from '../../src/index.ts';
 import { makeDeeplClient } from '../helpers/clients.ts';
 import { fakeServer } from '../helpers/fake-server.ts';
+import { collectingStream } from '../helpers/streams.ts';
 
 /** Returns a signal that aborts with the returned reason after the given delay. */
 function abortAfter(ms: number): { signal: AbortSignal; reason: Error } {
@@ -68,6 +69,80 @@ describe('signal option', () => {
 
     const error = await makeDeeplClient(server)
       .getUsage({ signal })
+      .catch((e) => e);
+
+    expect(error).toBe(reason);
+  });
+});
+
+describe('signal option of document translation', () => {
+  const handle = { documentId: 'doc-id', documentKey: 'doc-key' };
+  const handleReply = { document_id: handle.documentId, document_key: handle.documentKey };
+
+  /** A response whose body sends one chunk and then stalls, like a slow connection. */
+  const stalledBody = (status: number) => () =>
+    new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"message":'));
+        },
+      }),
+      { status },
+    );
+
+  it('cancels translateDocumentWaitUntilDone between status checks', async () => {
+    const server = fakeServer();
+    server.on('POST', '/v2/document/doc-id').reply(200, { status: 'queued' });
+    const { signal, reason } = abortAfter(100);
+    const started = Date.now();
+
+    // A real clock: the poll interval must actually be in progress when the signal aborts.
+    const error = await makeDeeplClient(server, { clock: realClock })
+      .translateDocumentWaitUntilDone(handle, { signal })
+      .catch((e) => e);
+
+    expect(error).toBe(reason);
+    expect(Date.now() - started).toBeLessThan(4000);
+  });
+
+  it('rejects translateDocument with the abort reason, not a DocumentTranslationError', async () => {
+    const server = fakeServer();
+    server.on('POST', '/v2/document').reply(200, handleReply);
+    server.on('POST', '/v2/document/doc-id').reply(200, { status: 'queued' });
+    const output = collectingStream();
+    const { signal, reason } = abortAfter(100);
+
+    const error = await makeDeeplClient(server, { clock: realClock })
+      .translateDocument(new TextEncoder().encode('Hello'), output.stream, null, 'de', {
+        filename: 'in.txt',
+        signal,
+      })
+      .catch((e) => e);
+
+    expect(error).toBe(reason);
+  });
+
+  it('cancels a download in progress with the abort reason and aborts the output', async () => {
+    const server = fakeServer();
+    server.on('POST', '/v2/document/doc-id/result').replyWith(stalledBody(200));
+    const output = collectingStream();
+    const { signal, reason } = abortAfter(100);
+
+    const error = await makeDeeplClient(server)
+      .translateDocumentDownload(handle, output.stream, { signal })
+      .catch((e) => e);
+
+    expect(error).toBe(reason);
+    expect(output.aborted).toBeDefined();
+  });
+
+  it('rejects translateDocumentDownload with the abort reason while an error body streams', async () => {
+    const server = fakeServer();
+    server.on('POST', '/v2/document/doc-id/result').replyWith(stalledBody(404));
+    const { signal, reason } = abortAfter(100);
+
+    const error = await makeDeeplClient(server)
+      .translateDocumentDownload(handle, collectingStream().stream, { signal })
       .catch((e) => e);
 
     expect(error).toBe(reason);

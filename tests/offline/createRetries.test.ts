@@ -43,6 +43,11 @@ const creates: [string, (client: deepl.DeepLClient) => Promise<unknown>, unknown
     (c) => c.createMultilingualGlossaryFromCsv('g', 'en', 'de', 'a,b'),
     multilingualGlossaryReply,
   ],
+  [
+    '/v2/document',
+    (c) => c.translateDocumentUpload(new Uint8Array([120]), null, 'de', { filename: 'a.txt' }),
+    { document_id: 'doc-id', document_key: 'doc-key' },
+  ],
 ];
 
 describe.each(creates)('POST %s', (path, create, reply) => {

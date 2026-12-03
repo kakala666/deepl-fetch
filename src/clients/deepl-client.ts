@@ -10,7 +10,13 @@ import {
   resolveMaxRetries,
   resolveServerUrl,
 } from '../core/options.ts';
-import type { BaseRequestOptions, RequestOptions } from '../core/request-options.ts';
+import type { BaseRequestOptions, RequestOptions, WaitOptions } from '../core/request-options.ts';
+import * as documents from '../domains/document/operations.ts';
+import type {
+  DocumentHandle,
+  DocumentStatus,
+  DocumentTranslateOptions,
+} from '../domains/document/types.ts';
 import * as glossary from '../domains/glossary/operations.ts';
 import type { GlossaryInfo } from '../domains/glossary/types.ts';
 import * as languages from '../domains/languages/operations.ts';
@@ -535,5 +541,98 @@ export class DeepLClient {
       csvContent,
       options,
     );
+  }
+
+  /**
+   * Uploads the given document to DeepL to translate into the target language, waits for the
+   * translation to complete, then downloads the translated document into the output stream.
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * To translate a file by path, use `translateDocument` of `deepl-fetch/fs`.
+   * @param input The document content: bytes, a Blob or File, or a stream. Unless it is a File,
+   *     `options.filename` must be specified.
+   * @param output Stream the translated document is written to; it is closed when the download
+   *     completes, and aborted when it fails.
+   * @param sourceLang Language code of input document, or null to use auto-detection.
+   * @param targetLang Language code of language to translate into.
+   * @param options Additional options controlling translation.
+   * @return Fulfills with a DocumentStatus object for the completed translation. You can use the
+   *     billedCharacters property to check how many characters were billed for the document.
+   * @throws {DocumentTranslationError} If any error occurs, including invalid arguments, upload,
+   *     translation or download. The `documentHandle` property of the error may be used to
+   *     recover the document, and `httpStatusCode` and `shouldRetry` are copied from a
+   *     DeepLError cause.
+   */
+  translateDocument(
+    input: BinaryInput,
+    output: WritableStream<Uint8Array>,
+    sourceLang: SourceLanguageCodeInput | null,
+    targetLang: TargetLanguageCodeInput,
+    options?: DocumentTranslateOptions,
+  ): Promise<DocumentStatus> {
+    return documents.translateDocument(this.http, input, output, sourceLang, targetLang, options);
+  }
+
+  /**
+   * Uploads the given document to DeepL to translate into the target language. Returns a
+   * document handle to check the status and download the translated document.
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * @param input The document content: bytes, a Blob or File, or a stream. Unless it is a File,
+   *     `options.filename` must be specified.
+   * @param sourceLang Language code of input document, or null to use auto-detection.
+   * @param targetLang Language code of language to translate into.
+   * @param options Additional options controlling translation.
+   * @return Fulfills with DocumentHandle associated with the in-progress translation.
+   */
+  translateDocumentUpload(
+    input: BinaryInput,
+    sourceLang: SourceLanguageCodeInput | null,
+    targetLang: TargetLanguageCodeInput,
+    options?: DocumentTranslateOptions,
+  ): Promise<DocumentHandle> {
+    return documents.translateDocumentUpload(this.http, input, sourceLang, targetLang, options);
+  }
+
+  /**
+   * Retrieves the status of the document translation associated with the given document handle.
+   * @param handle Document handle associated with document.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Fulfills with a DocumentStatus giving the document translation status.
+   */
+  translateDocumentGetStatus(
+    handle: DocumentHandle,
+    options?: RequestOptions,
+  ): Promise<DocumentStatus> {
+    return documents.translateDocumentGetStatus(this.http, handle, options);
+  }
+
+  /**
+   * Downloads the translated document associated with the given document handle into the
+   * output stream. The output is closed when the download completes, and aborted when it fails.
+   * @param handle Document handle associated with document.
+   * @param output Stream the translated document is written to.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @throws {DocumentNotReadyError} If the document is not ready to be downloaded.
+   */
+  translateDocumentDownload(
+    handle: DocumentHandle,
+    output: WritableStream<Uint8Array>,
+    options?: RequestOptions,
+  ): Promise<void> {
+    return documents.translateDocumentDownload(this.http, handle, output, options);
+  }
+
+  /**
+   * Returns a promise that resolves when the given document translation completes, or rejects
+   * if there was an error communicating with the DeepL API or the document translation failed.
+   * @param handle Handle to the document translation.
+   * @param options Optional `timeoutMs` and `signal`, see {@link WaitOptions}.
+   * @return Fulfills with DocumentStatus object for the completed translation.
+   * @throws {DeepLError} If the translation failed, or timeoutMs expired.
+   */
+  translateDocumentWaitUntilDone(
+    handle: DocumentHandle,
+    options?: WaitOptions,
+  ): Promise<DocumentStatus> {
+    return documents.translateDocumentWaitUntilDone(this.http, handle, options);
   }
 }
