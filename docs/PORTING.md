@@ -72,19 +72,19 @@
 
 | 方法                                           | 参考测试                         | 状态 |
 | ---------------------------------------------- | -------------------------------- | ---- |
-| `createMultilingualGlossary`                   | `multilingualGlossaries.test.ts` | ⬜   |
-| `createMultilingualGlossaryFromCsv`            | `multilingualGlossaries.test.ts` | ⬜   |
-| `getMultilingualGlossary`                      | `multilingualGlossaries.test.ts` | ⬜   |
-| `getMultilingualGlossaryDictionaryEntries`     | `multilingualGlossaries.test.ts` | ⬜   |
-| `listMultilingualGlossaries`                   | `multilingualGlossaries.test.ts` | ⬜   |
-| `deleteMultilingualGlossary`                   | `multilingualGlossaries.test.ts` | ⬜   |
-| `deleteMultilingualGlossaryDictionary`         | `multilingualGlossaries.test.ts` | ⬜   |
-| `replaceMultilingualGlossaryDictionary`        | `multilingualGlossaries.test.ts` | ⬜   |
-| `replaceMultilingualGlossaryDictionaryFromCsv` | `multilingualGlossaries.test.ts` | ⬜   |
-| `updateMultilingualGlossary`                   | `multilingualGlossaries.test.ts` | ⬜   |
-| `updateMultilingualGlossaryName`               | `multilingualGlossaries.test.ts` | ⬜   |
-| `updateMultilingualGlossaryDictionary`         | `multilingualGlossaries.test.ts` | ⬜   |
-| `updateMultilingualGlossaryDictionaryFromCsv`  | `multilingualGlossaries.test.ts` | ⬜   |
+| `createMultilingualGlossary`                   | `multilingualGlossaries.test.ts` | ✅   |
+| `createMultilingualGlossaryFromCsv`            | `multilingualGlossaries.test.ts` | ✅   |
+| `getMultilingualGlossary`                      | `multilingualGlossaries.test.ts` | ✅   |
+| `getMultilingualGlossaryDictionaryEntries`     | `multilingualGlossaries.test.ts` | ✅   |
+| `listMultilingualGlossaries`                   | `multilingualGlossaries.test.ts` | ✅   |
+| `deleteMultilingualGlossary`                   | `multilingualGlossaries.test.ts` | ✅   |
+| `deleteMultilingualGlossaryDictionary`         | `multilingualGlossaries.test.ts` | ✅   |
+| `replaceMultilingualGlossaryDictionary`        | `multilingualGlossaries.test.ts` | ✅   |
+| `replaceMultilingualGlossaryDictionaryFromCsv` | `multilingualGlossaries.test.ts` | ✅   |
+| `updateMultilingualGlossary`                   | `multilingualGlossaries.test.ts` | ✅   |
+| `updateMultilingualGlossaryName`               | `multilingualGlossaries.test.ts` | ✅   |
+| `updateMultilingualGlossaryDictionary`         | `multilingualGlossaries.test.ts` | ✅   |
+| `updateMultilingualGlossaryDictionaryFromCsv`  | `multilingualGlossaries.test.ts` | ✅   |
 
 ### spoken-terms
 

@@ -10,7 +10,7 @@ import {
   resolveMaxRetries,
   resolveServerUrl,
 } from '../core/options.ts';
-import type { RequestOptions } from '../core/request-options.ts';
+import type { BaseRequestOptions, RequestOptions } from '../core/request-options.ts';
 import * as glossary from '../domains/glossary/operations.ts';
 import type { GlossaryInfo } from '../domains/glossary/types.ts';
 import * as languages from '../domains/languages/operations.ts';
@@ -22,6 +22,15 @@ import type {
   LanguageResourceName,
   LanguageSupport,
 } from '../domains/languages/types.ts';
+import * as mlGlossary from '../domains/multilingual-glossary/operations.ts';
+import type {
+  CreateMultilingualGlossaryOptions,
+  MultilingualGlossaryDictionaryEntries,
+  MultilingualGlossaryDictionaryInfo,
+  MultilingualGlossaryInfo,
+  ReplaceMultilingualGlossaryDictionaryOptions,
+  UpdateMultilingualGlossaryOptions,
+} from '../domains/multilingual-glossary/types.ts';
 import * as translate from '../domains/translate/operations.ts';
 import type { TextResult, TranslateTextOptions } from '../domains/translate/types.ts';
 import * as usage from '../domains/usage/operations.ts';
@@ -269,5 +278,262 @@ export class DeepLClient {
     options?: RequestOptions,
   ): Promise<void> {
     return glossary.deleteGlossary(this.http, glossaryToDelete, options);
+  }
+
+  /**
+   * Creates a glossary with given name with all of the specified dictionaries, each with their
+   * own language pair and entries. The glossary may be used in the translateText functions.
+   * Glossaries are not regional specific: a glossary with target language EN may be used to
+   * translate texts into both EN-US and EN-GB. To create a glossary from CSV content, see
+   * {@link createMultilingualGlossaryFromCsv}.
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * @param name User-defined name to attach to glossary.
+   * @param glossaryDicts The dictionaries of the glossary.
+   * @param options Additional options, see {@link CreateMultilingualGlossaryOptions}.
+   * @return Object with details about the newly created glossary.
+   * @throws {ArgumentError} If any argument is invalid.
+   */
+  createMultilingualGlossary(
+    name: string,
+    glossaryDicts: MultilingualGlossaryDictionaryEntries[],
+    options?: CreateMultilingualGlossaryOptions,
+  ): Promise<MultilingualGlossaryInfo> {
+    return mlGlossary.createMultilingualGlossary(this.http, name, glossaryDicts, options);
+  }
+
+  /**
+   * Creates a multilingual glossary with the given name with one dictionary given as CSV.
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * @param name User-defined name to attach to the glossary.
+   * @param sourceLanguageCode Source language code of the dictionary.
+   * @param targetLanguageCode Target language code of the dictionary.
+   * @param csvContent CSV-formatted string containing the dictionary entries.
+   * @param options Additional options, see {@link CreateMultilingualGlossaryOptions}.
+   * @return Object with details about the newly created glossary.
+   * @throws {ArgumentError} If any argument is invalid.
+   */
+  createMultilingualGlossaryFromCsv(
+    name: string,
+    sourceLanguageCode: string,
+    targetLanguageCode: string,
+    csvContent: string,
+    options?: CreateMultilingualGlossaryOptions,
+  ): Promise<MultilingualGlossaryInfo> {
+    return mlGlossary.createMultilingualGlossaryFromCsv(
+      this.http,
+      name,
+      sourceLanguageCode,
+      targetLanguageCode,
+      csvContent,
+      options,
+    );
+  }
+
+  /**
+   * Retrieves information about the glossary with the specified ID. This does not retrieve the
+   * glossary entries.
+   * @param glossary The ID of the glossary to retrieve, or its MultilingualGlossaryInfo.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Object with details about the specified glossary.
+   * @throws {ArgumentError} If the glossary ID is empty.
+   */
+  getMultilingualGlossary(
+    glossaryToGet: GlossaryId | MultilingualGlossaryInfo,
+    options?: RequestOptions,
+  ): Promise<MultilingualGlossaryInfo> {
+    return mlGlossary.getMultilingualGlossary(this.http, glossaryToGet, options);
+  }
+
+  /**
+   * Retrieves the dictionary entries of a glossary for the given language pair.
+   * @param glossary The ID of the glossary, or its MultilingualGlossaryInfo.
+   * @param sourceLanguageCode Source language code of the dictionary.
+   * @param targetLanguageCode Target language code of the dictionary.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return The dictionary with its entries.
+   * @throws {NotFoundError} If the glossary has no dictionary for the language pair.
+   */
+  getMultilingualGlossaryDictionaryEntries(
+    glossaryToQuery: GlossaryId | MultilingualGlossaryInfo,
+    sourceLanguageCode: string,
+    targetLanguageCode: string,
+    options?: RequestOptions,
+  ): Promise<MultilingualGlossaryDictionaryEntries> {
+    return mlGlossary.getMultilingualGlossaryDictionaryEntries(
+      this.http,
+      glossaryToQuery,
+      sourceLanguageCode,
+      targetLanguageCode,
+      options,
+    );
+  }
+
+  /**
+   * Retrieves information about all available multilingual glossaries.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Array of objects with details about each glossary.
+   */
+  listMultilingualGlossaries(options?: RequestOptions): Promise<MultilingualGlossaryInfo[]> {
+    return mlGlossary.listMultilingualGlossaries(this.http, options);
+  }
+
+  /**
+   * Deletes the glossary with the given ID or MultilingualGlossaryInfo.
+   * @param glossary The ID of the glossary to delete, or its MultilingualGlossaryInfo.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @throws {ArgumentError} If the glossary ID is empty.
+   */
+  deleteMultilingualGlossary(
+    glossaryToDelete: GlossaryId | MultilingualGlossaryInfo,
+    options?: RequestOptions,
+  ): Promise<void> {
+    return mlGlossary.deleteMultilingualGlossary(this.http, glossaryToDelete, options);
+  }
+
+  /**
+   * Deletes the dictionary of a glossary for the given language pair.
+   * @param glossary The ID of the glossary, or its MultilingualGlossaryInfo.
+   * @param sourceLanguageCode Source language code of the dictionary.
+   * @param targetLanguageCode Target language code of the dictionary.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  deleteMultilingualGlossaryDictionary(
+    glossaryToChange: GlossaryId | MultilingualGlossaryInfo,
+    sourceLanguageCode: string,
+    targetLanguageCode: string,
+    options?: RequestOptions,
+  ): Promise<void> {
+    return mlGlossary.deleteMultilingualGlossaryDictionary(
+      this.http,
+      glossaryToChange,
+      sourceLanguageCode,
+      targetLanguageCode,
+      options,
+    );
+  }
+
+  /**
+   * Replaces the dictionary of a glossary for the dictionary's language pair, creating it if
+   * the glossary has none.
+   * @param glossary The ID of the glossary, or its MultilingualGlossaryInfo.
+   * @param glossaryDict The dictionary with the new entries.
+   * @param options Additional options, see {@link ReplaceMultilingualGlossaryDictionaryOptions}.
+   * @return Object with details about the replaced dictionary.
+   */
+  replaceMultilingualGlossaryDictionary(
+    glossaryToChange: GlossaryId | MultilingualGlossaryInfo,
+    glossaryDict: MultilingualGlossaryDictionaryEntries,
+    options?: ReplaceMultilingualGlossaryDictionaryOptions,
+  ): Promise<MultilingualGlossaryDictionaryInfo> {
+    return mlGlossary.replaceMultilingualGlossaryDictionary(
+      this.http,
+      glossaryToChange,
+      glossaryDict,
+      options,
+    );
+  }
+
+  /**
+   * Replaces the dictionary of a glossary for the given language pair with CSV entries,
+   * creating it if the glossary has none.
+   * @param glossary The ID of the glossary, or its MultilingualGlossaryInfo.
+   * @param sourceLanguageCode Source language code of the dictionary.
+   * @param targetLanguageCode Target language code of the dictionary.
+   * @param csvContent CSV-formatted string containing the dictionary entries.
+   * @param options Additional options, see {@link ReplaceMultilingualGlossaryDictionaryOptions}.
+   * @return Object with details about the replaced dictionary.
+   */
+  replaceMultilingualGlossaryDictionaryFromCsv(
+    glossaryToChange: GlossaryId | MultilingualGlossaryInfo,
+    sourceLanguageCode: string,
+    targetLanguageCode: string,
+    csvContent: string,
+    options?: ReplaceMultilingualGlossaryDictionaryOptions,
+  ): Promise<MultilingualGlossaryDictionaryInfo> {
+    return mlGlossary.replaceMultilingualGlossaryDictionaryFromCsv(
+      this.http,
+      glossaryToChange,
+      sourceLanguageCode,
+      targetLanguageCode,
+      csvContent,
+      options,
+    );
+  }
+
+  /**
+   * Updates the name and merges dictionaries of a glossary; only the options that are set are
+   * changed.
+   * @param glossary The ID of the glossary, or its MultilingualGlossaryInfo.
+   * @param options The changes, see {@link UpdateMultilingualGlossaryOptions}.
+   * @return Object with details about the updated glossary.
+   */
+  updateMultilingualGlossary(
+    glossaryToChange: GlossaryId | MultilingualGlossaryInfo,
+    options?: UpdateMultilingualGlossaryOptions,
+  ): Promise<MultilingualGlossaryInfo> {
+    return mlGlossary.updateMultilingualGlossary(this.http, glossaryToChange, options);
+  }
+
+  /**
+   * Renames a glossary.
+   * @param glossary The ID of the glossary, or its MultilingualGlossaryInfo.
+   * @param name The new name.
+   * @param options Optional `signal` and `extraBodyParameters`.
+   * @return Object with details about the updated glossary.
+   */
+  updateMultilingualGlossaryName(
+    glossaryToChange: GlossaryId | MultilingualGlossaryInfo,
+    name: string,
+    options?: BaseRequestOptions,
+  ): Promise<MultilingualGlossaryInfo> {
+    return mlGlossary.updateMultilingualGlossaryName(this.http, glossaryToChange, name, options);
+  }
+
+  /**
+   * Merges the entries of a dictionary into the glossary's dictionary of the same language
+   * pair, which is created if it does not exist.
+   * @param glossary The ID of the glossary, or its MultilingualGlossaryInfo.
+   * @param glossaryDict The dictionary with the entries to merge.
+   * @param options Optional `signal` and `extraBodyParameters`.
+   * @return Object with details about the updated glossary.
+   */
+  updateMultilingualGlossaryDictionary(
+    glossaryToChange: GlossaryId | MultilingualGlossaryInfo,
+    glossaryDict: MultilingualGlossaryDictionaryEntries,
+    options?: BaseRequestOptions,
+  ): Promise<MultilingualGlossaryInfo> {
+    return mlGlossary.updateMultilingualGlossaryDictionary(
+      this.http,
+      glossaryToChange,
+      glossaryDict,
+      options,
+    );
+  }
+
+  /**
+   * Merges CSV entries into the glossary's dictionary of the given language pair, which is
+   * created if it does not exist.
+   * @param glossary The ID of the glossary, or its MultilingualGlossaryInfo.
+   * @param sourceLanguageCode Source language code of the dictionary.
+   * @param targetLanguageCode Target language code of the dictionary.
+   * @param csvContent CSV-formatted string containing the entries to merge.
+   * @param options Optional `signal` and `extraBodyParameters`.
+   * @return Object with details about the updated glossary.
+   */
+  updateMultilingualGlossaryDictionaryFromCsv(
+    glossaryToChange: GlossaryId | MultilingualGlossaryInfo,
+    sourceLanguageCode: string,
+    targetLanguageCode: string,
+    csvContent: string,
+    options?: BaseRequestOptions,
+  ): Promise<MultilingualGlossaryInfo> {
+    return mlGlossary.updateMultilingualGlossaryDictionaryFromCsv(
+      this.http,
+      glossaryToChange,
+      sourceLanguageCode,
+      targetLanguageCode,
+      csvContent,
+      options,
+    );
   }
 }

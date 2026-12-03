@@ -23,8 +23,26 @@ const glossaryReply = {
   entry_count: 1,
 };
 
+const multilingualGlossaryReply = {
+  glossary_id: 'g-1',
+  name: 'g',
+  creation_time: '2021-08-03T14:16:18.329Z',
+  dictionaries: [],
+};
+
 const creates: [string, (client: deepl.DeepLClient) => Promise<unknown>, unknown][] = [
   ['/v2/glossaries', (c) => c.createGlossary('g', 'en', 'de', entries), glossaryReply],
+  [
+    '/v3/glossaries',
+    (c) =>
+      c.createMultilingualGlossary('g', [{ sourceLangCode: 'en', targetLangCode: 'de', entries }]),
+    multilingualGlossaryReply,
+  ],
+  [
+    '/v3/glossaries',
+    (c) => c.createMultilingualGlossaryFromCsv('g', 'en', 'de', 'a,b'),
+    multilingualGlossaryReply,
+  ],
 ];
 
 describe.each(creates)('POST %s', (path, create, reply) => {

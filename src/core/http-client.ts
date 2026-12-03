@@ -196,7 +196,9 @@ export class HttpClient {
     // Appended rather than resolved, which keeps a path prefix of the server URL.
     const url = new URL(this.config.serverUrl);
     url.pathname = url.pathname.replace(/\/+$/, '') + request.path;
-    if (request.query) url.search = request.query.toString();
+    // URLSearchParams writes a space as '+'; in a query string %20 is unambiguous. A literal '+'
+    // is already escaped as %2B, so every '+' left is a space.
+    if (request.query) url.search = request.query.toString().replace(/\+/g, '%20');
     const { headers, body } = encodeBody(this.config.headers, request.body);
     const timeout = new IdleTimeout(timeoutMs, request.signal);
     let responded = false;
