@@ -5,11 +5,19 @@ import { isUnsentRequestError, toConnectionError } from './network.ts';
 import { BackoffTimer } from './retry.ts';
 import { type ErrorContext, isRetryableStatus, throwForStatus } from './status.ts';
 
-/** A request body: JSON, a URL-encoded form, or multipart form data. */
-export type RequestBody = { json: unknown } | { form: URLSearchParams } | { multipart: FormData };
+/** A request body: JSON, a URL-encoded form, multipart form data, or raw bytes of a type. */
+export type RequestBody =
+  | { json: unknown }
+  | { form: URLSearchParams }
+  | { multipart: FormData }
+  | { raw: Blob; contentType: string };
 
 export interface HttpRequest {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /**
+   * Path appended to the server URL, or an absolute URL, such as a pre-signed storage URL,
+   * that is used as given.
+   */
   path: string;
   query?: URLSearchParams;
   body?: RequestBody;
@@ -187,7 +195,7 @@ function timedStream(
 function encodeBody(
   baseHeaders: Headers,
   body: RequestBody | undefined,
-): { headers: Headers; body?: string | URLSearchParams | FormData } {
+): { headers: Headers; body?: string | URLSearchParams | FormData | Blob } {
   const headers = new Headers(baseHeaders);
   if (body === undefined) return { headers };
   if ('json' in body) {
@@ -198,16 +206,33 @@ function encodeBody(
     headers.set('Content-Type', 'application/x-www-form-urlencoded');
     return { headers, body: body.form };
   }
+  if ('raw' in body) {
+    headers.set('Content-Type', body.contentType);
+    return { headers, body: body.raw };
+  }
   return { headers, body: body.multipart };
 }
 
-/** The request body as text for the debug log; multipart parts are listed by name. */
+/** The request body as text for the debug log; files are described, not logged. */
 function describeBody(request: HttpRequest): string {
   const { body } = request;
   if (body === undefined) return request.query?.toString() ?? '';
   if ('json' in body) return JSON.stringify(body.json);
   if ('form' in body) return body.form.toString();
+  if ('raw' in body) return `${body.raw.size} bytes of ${body.contentType}`;
   return `multipart: ${[...body.multipart.keys()].join(', ')}`;
+}
+
+/** The request URL: an absolute URL as given, or the path appended to the server URL. */
+function requestUrl(serverUrl: string, request: HttpRequest): URL {
+  if (/^https?:\/\//i.test(request.path)) return new URL(request.path);
+  // Appended rather than resolved, which keeps a path prefix of the server URL.
+  const url = new URL(serverUrl);
+  url.pathname = url.pathname.replace(/\/+$/, '') + request.path;
+  // URLSearchParams writes a space as '+'; in a query string %20 is unambiguous. A literal '+'
+  // is already escaped as %2B, so every '+' left is a space.
+  if (request.query) url.search = request.query.toString().replace(/\+/g, '%20');
+  return url;
 }
 
 export class HttpClient {
@@ -228,8 +253,13 @@ export class HttpClient {
    * body of a 2xx response; throws a DeepLError otherwise.
    */
   async request(request: HttpRequest): Promise<string> {
+    return (await this.requestWithStatus(request)).content;
+  }
+
+  /** Like request(), but also returns the status code of the 2xx response. */
+  async requestWithStatus(request: HttpRequest): Promise<{ status: number; content: string }> {
     const received = await this.send(request, false);
-    return 'content' in received ? received.content : '';
+    return { status: received.status, content: 'content' in received ? received.content : '' };
   }
 
   /**
@@ -244,7 +274,8 @@ export class HttpClient {
   private async send(request: HttpRequest, streamBody: boolean): Promise<Received> {
     request.signal?.throwIfAborted();
     const { logger } = this.config;
-    const target = `${request.method} ${request.path}`;
+    // A pre-signed URL carries its signature in the query, which must not be logged.
+    const target = `${request.method} ${request.path.split('?')[0]}`;
     logger.info(`Request to DeepL API ${target}`);
     logger.debug(`Request details: ${describeBody(request)}`);
     const createsResource = request.createsResource === true;
@@ -293,12 +324,7 @@ export class HttpClient {
     timeoutMs: number,
     streamBody: boolean,
   ): Promise<AttemptResult> {
-    // Appended rather than resolved, which keeps a path prefix of the server URL.
-    const url = new URL(this.config.serverUrl);
-    url.pathname = url.pathname.replace(/\/+$/, '') + request.path;
-    // URLSearchParams writes a space as '+'; in a query string %20 is unambiguous. A literal '+'
-    // is already escaped as %2B, so every '+' left is a space.
-    if (request.query) url.search = request.query.toString().replace(/\+/g, '%20');
+    const url = requestUrl(this.config.serverUrl, request);
     const { headers, body } = encodeBody(this.config.headers, request.body);
     const timeout = new IdleTimeout(timeoutMs, request.signal);
     let responded = false;

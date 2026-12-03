@@ -29,6 +29,7 @@ export type * from './domains/spoken-terms/types.ts';
 export type * from './domains/style-profiles/types.ts';
 export type * from './domains/style-rules/types.ts';
 export type * from './domains/translate/types.ts';
+export { TranslationMemoryJobError } from './domains/translation-memory/errors.ts';
 export type * from './domains/translation-memory/types.ts';
 export type * from './domains/usage/types.ts';
 export { WritingStyle, WritingTone } from './domains/write/styles.ts';

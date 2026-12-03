@@ -7,8 +7,12 @@ import {
   TooManyRequestsError,
 } from './errors.ts';
 
-/** Which kind of request failed; changes how some status codes are reported. */
-export type ErrorContext = 'default' | 'document-download';
+/**
+ * Which kind of request failed; changes how some status codes are reported. A storage request
+ * goes to a pre-signed URL outside the DeepL API, so the API's status mapping does not apply:
+ * it fails with a plain DeepLError that starts with the given action.
+ */
+export type ErrorContext = 'default' | 'document-download' | { storageAction: string };
 
 // Reason phrases for the error message: HTTP/2 responses carry none, so fetch's statusText
 // cannot be relied upon.
@@ -98,6 +102,15 @@ export function isRetryableStatus(status: number): boolean {
  */
 export function throwForStatus(status: number, content: string, context: ErrorContext): void {
   if (status >= 200 && status < 300) return;
+
+  if (typeof context === 'object') {
+    const error = new DeepLError(
+      `${context.storageAction}, HTTP status: ${status}, content: ${content}`,
+    );
+    error.httpStatusCode = status;
+    error.shouldRetry = isRetryableStatus(status);
+    throw error;
+  }
 
   let message = '';
   try {

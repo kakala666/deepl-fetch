@@ -65,6 +65,17 @@ import type {
 } from '../domains/style-rules/types.ts';
 import * as translate from '../domains/translate/operations.ts';
 import type { TextResult, TranslateTextOptions } from '../domains/translate/types.ts';
+import * as tm from '../domains/translation-memory/operations.ts';
+import type {
+  CreateTranslationMemoryImportOptions,
+  ImportTranslationMemoryOptions,
+  TranslationMemoryExport,
+  TranslationMemoryImport,
+  TranslationMemoryInfo,
+  TranslationMemoryJob,
+  TranslationMemorySegments,
+  TranslationMemorySegmentsOptions,
+} from '../domains/translation-memory/types.ts';
 import * as usage from '../domains/usage/operations.ts';
 import type { Usage } from '../domains/usage/types.ts';
 import * as write from '../domains/write/operations.ts';
@@ -74,7 +85,7 @@ import type {
   WriteResult,
 } from '../domains/write/types.ts';
 import type { GlossaryEntries } from '../shared/glossary-entries.ts';
-import type { GlossaryId, StyleId } from '../shared/ids.ts';
+import type { GlossaryId, StyleId, TranslationMemoryId } from '../shared/ids.ts';
 import type {
   LanguageCodeInput,
   SourceLanguageCodeInput,
@@ -83,21 +94,36 @@ import type {
 
 export class DeepLClient {
   private readonly http: HttpClient;
+  /**
+   * Client for the pre-signed storage URLs of translation memory files. Built from scratch
+   * rather than from the API headers: a client that never holds the auth key or the custom
+   * headers cannot leak them to the storage. Only the User-Agent is carried over.
+   */
+  private readonly storage: HttpClient;
 
   constructor(authKey: string, options: DeepLClientOptions = {}) {
     const key = authKey.trim();
     if (key === '') {
       throw new ArgumentError('authKey must be a non-empty string');
     }
-    this.http = new HttpClient({
+    const headers = buildRequestHeaders(key, options);
+    const config = {
       serverUrl: resolveServerUrl(key, options.serverUrl),
-      headers: buildRequestHeaders(key, options),
       maxRetries: resolveMaxRetries(options.maxRetries),
       minTimeout: options.minTimeout ?? DEFAULT_MIN_TIMEOUT,
       fetch: options.fetch ?? globalThis.fetch,
       clock: clockFrom(options),
       logger: options.logger ?? silentLogger,
+    };
+    this.http = new HttpClient({ ...config, headers });
+    this.storage = new HttpClient({
+      ...config,
+      headers: new Headers({ 'User-Agent': headers.get('user-agent') ?? '' }),
     });
+  }
+
+  private get tmClients(): tm.TranslationMemoryClients {
+    return { api: this.http, storage: this.storage };
   }
 
   /**
@@ -1010,5 +1036,190 @@ export class DeepLClient {
    */
   deleteStyleProfile(styleProfile: string | StyleProfile, options?: RequestOptions): Promise<void> {
     return styleProfiles.deleteStyleProfile(this.http, styleProfile, options);
+  }
+
+  /**
+   * Lists the translation memories of the account.
+   * @param page Page number for pagination, 0-indexed (optional).
+   * @param pageSize Number of items per page (optional).
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  listTranslationMemories(
+    page?: number,
+    pageSize?: number,
+    options?: RequestOptions,
+  ): Promise<TranslationMemoryInfo[]> {
+    return tm.listTranslationMemories(this.http, page, pageSize, options);
+  }
+
+  /**
+   * Retrieves a translation memory.
+   * @param translationMemory The ID of the translation memory, or a TranslationMemoryInfo.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  getTranslationMemory(
+    translationMemory: TranslationMemoryId | TranslationMemoryInfo,
+    options?: RequestOptions,
+  ): Promise<TranslationMemoryInfo> {
+    return tm.getTranslationMemory(this.http, translationMemory, options);
+  }
+
+  /**
+   * Lists one page of the segments of a translation memory, optionally filtered by text.
+   * @param translationMemory The ID of the translation memory, or a TranslationMemoryInfo.
+   * @param options Paging and filter options, see {@link TranslationMemorySegmentsOptions}.
+   */
+  listTranslationMemorySegments(
+    translationMemory: TranslationMemoryId | TranslationMemoryInfo,
+    options?: TranslationMemorySegmentsOptions,
+  ): Promise<TranslationMemorySegments> {
+    return tm.listTranslationMemorySegments(this.http, translationMemory, options);
+  }
+
+  /**
+   * Deletes a translation memory.
+   * @param translationMemory The ID of the translation memory, or a TranslationMemoryInfo.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  deleteTranslationMemory(
+    translationMemory: TranslationMemoryId | TranslationMemoryInfo,
+    options?: RequestOptions,
+  ): Promise<void> {
+    return tm.deleteTranslationMemory(this.http, translationMemory, options);
+  }
+
+  /**
+   * Creates a translation memory import job. Upload the TMX file to the returned uploadUrl with
+   * uploadTranslationMemoryFile(), then wait for the job with waitUntilTranslationMemoryJobDone().
+   * To do all three in one call, use importTranslationMemory().
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * @param fileName Name of the TMX file.
+   * @param contentLength Size of the file in bytes.
+   * @param options Content type, display name, and other options.
+   */
+  createTranslationMemoryImport(
+    fileName: string,
+    contentLength: number,
+    options?: CreateTranslationMemoryImportOptions,
+  ): Promise<TranslationMemoryImport> {
+    return tm.createTranslationMemoryImport(this.http, fileName, contentLength, options);
+  }
+
+  /**
+   * Uploads the TMX file of an import job to its pre-signed upload URL. The request carries
+   * neither the auth key nor the custom headers.
+   * @param translationMemoryImport The import job, or its upload URL.
+   * @param content The file content: bytes, a Blob or a stream.
+   * @param contentType MIME type of the file, 'application/xml' by default.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @throws {DeepLError} If the storage rejects the upload; httpStatusCode holds its status.
+   */
+  uploadTranslationMemoryFile(
+    translationMemoryImport: string | TranslationMemoryImport,
+    content: BinaryInput,
+    contentType = 'application/xml',
+    options?: RequestOptions,
+  ): Promise<void> {
+    return tm.uploadTranslationMemoryFile(
+      this.storage,
+      translationMemoryImport,
+      content,
+      contentType,
+      options,
+    );
+  }
+
+  /**
+   * Creates a translation memory export job, or reuses a completed one. Wait for the job with
+   * waitUntilTranslationMemoryJobDone(), then download it with downloadTranslationMemoryExport().
+   * To do all three in one call, use exportTranslationMemory().
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * @param translationMemory The ID of the translation memory, or a TranslationMemoryInfo.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  createTranslationMemoryExport(
+    translationMemory: TranslationMemoryId | TranslationMemoryInfo,
+    options?: RequestOptions,
+  ): Promise<TranslationMemoryExport> {
+    return tm.createTranslationMemoryExport(this.http, translationMemory, options);
+  }
+
+  /**
+   * Retrieves the status of a translation memory import or export job.
+   * @param job The ID of the job, or a TranslationMemoryJob.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  getTranslationMemoryJob(
+    job: string | TranslationMemoryJob,
+    options?: RequestOptions,
+  ): Promise<TranslationMemoryJob> {
+    return tm.getTranslationMemoryJob(this.http, job, options);
+  }
+
+  /**
+   * Polls a translation memory job every 5 seconds until it completes.
+   * @param job The ID of the job, or a TranslationMemoryJob.
+   * @param options Optional `timeoutMs` and `signal`, or the timeout in milliseconds.
+   * @return The completed job.
+   * @throws {DeepLError} If the job failed or expired, or the timeout was exceeded.
+   */
+  waitUntilTranslationMemoryJobDone(
+    job: string | TranslationMemoryJob,
+    options?: WaitOptions | number,
+  ): Promise<TranslationMemoryJob> {
+    return tm.waitUntilTranslationMemoryJobDone(this.http, job, options);
+  }
+
+  /**
+   * Downloads the TMX file of a completed export job into the output stream. The request
+   * carries neither the auth key nor the custom headers. The output is closed when the download
+   * completes, and aborted when it fails.
+   * @param job The completed export job.
+   * @param output Stream the TMX file is written to.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @throws {DeepLError} If the job has no download URL, or the storage answers an error.
+   */
+  downloadTranslationMemoryExport(
+    job: Omit<TranslationMemoryJob, 'done' | 'ok' | 'creationTime' | 'updatedTime'>,
+    output: WritableStream<Uint8Array>,
+    options?: RequestOptions,
+  ): Promise<void> {
+    return tm.downloadTranslationMemoryExport(this.storage, job, output, options);
+  }
+
+  /**
+   * Imports a TMX file as a new translation memory: creates the import job, uploads the file,
+   * and waits until the job completes. To import a file by path, use
+   * `importTranslationMemoryFromFilepath` of `deepl-fetch/fs`.
+   * @param input The file content: bytes, a Blob or File, or a stream.
+   * @param options The file name (required unless the input is a File or displayName is set),
+   *     display name, content type, and waiting options.
+   * @return The completed job; its result holds the ID of the new translation memory.
+   * @throws {TranslationMemoryJobError} For any failure except cancellation; its jobId and job
+   *     allow resuming a job that was created.
+   */
+  importTranslationMemory(
+    input: BinaryInput,
+    options?: ImportTranslationMemoryOptions,
+  ): Promise<TranslationMemoryJob> {
+    return tm.importTranslationMemory(this.tmClients, input, options);
+  }
+
+  /**
+   * Exports a translation memory as a TMX file into the output stream: creates the export job,
+   * waits until it completes, and downloads the file. To export to a file path, use
+   * `exportTranslationMemoryToFilepath` of `deepl-fetch/fs`.
+   * @param translationMemory The ID of the translation memory, or a TranslationMemoryInfo.
+   * @param output Stream the TMX file is written to.
+   * @param options Optional `timeoutMs` and `signal`, see {@link WaitOptions}.
+   * @return The completed job.
+   * @throws {TranslationMemoryJobError} For any failure except cancellation.
+   */
+  exportTranslationMemory(
+    translationMemory: TranslationMemoryId | TranslationMemoryInfo,
+    output: WritableStream<Uint8Array>,
+    options?: WaitOptions,
+  ): Promise<TranslationMemoryJob> {
+    return tm.exportTranslationMemory(this.tmClients, translationMemory, output, options);
   }
 }

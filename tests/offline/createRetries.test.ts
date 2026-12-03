@@ -56,6 +56,16 @@ const creates: [string, (client: deepl.DeepLClient) => Promise<unknown>, unknown
   ['/v3/style_rules', (c) => c.createStyleRule('r', 'en'), { style_id: 's-1' }],
   ['/v3/style_profiles', (c) => c.createStyleProfile('p'), { style_profile_id: 'p-1' }],
   [
+    '/v3/translation_memories/import',
+    (c) => c.createTranslationMemoryImport('a.tmx', 1),
+    { job_id: 'job-1', upload_url: 'https://storage.example/upload' },
+  ],
+  [
+    '/v3/translation_memories/tm-1/export',
+    (c) => c.createTranslationMemoryExport('tm-1'),
+    { job_id: 'job-2' },
+  ],
+  [
     '/v3/style_rules/s-1/custom_instructions',
     (c) => c.createStyleRuleCustomInstruction('s-1', 'l', 'p'),
     { id: 'i-1', label: 'l', prompt: 'p' },

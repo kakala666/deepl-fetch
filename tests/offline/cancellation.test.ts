@@ -147,4 +147,27 @@ describe('signal option of document translation', () => {
 
     expect(error).toBe(reason);
   });
+
+  it('rejects downloadTranslationMemoryExport with the abort reason while an error body streams', async () => {
+    const server = fakeServer();
+    server.on('GET', '/download').replyWith(stalledBody(403));
+    const output = collectingStream();
+    const { signal, reason } = abortAfter(100);
+
+    const error = await makeDeeplClient(server)
+      .downloadTranslationMemoryExport(
+        {
+          jobId: 'job-id',
+          operation: 'export',
+          product: 'translation_memory',
+          results: [{ status: 'completed', downloadUrl: 'https://storage.example/download' }],
+        },
+        output.stream,
+        { signal },
+      )
+      .catch((e) => e);
+
+    expect(error).toBe(reason);
+    expect(output.aborted).toBeDefined();
+  });
 });

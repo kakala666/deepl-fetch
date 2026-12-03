@@ -128,16 +128,16 @@
 
 | 方法                                | 参考测试                      | 状态 |
 | ----------------------------------- | ----------------------------- | ---- |
-| `listTranslationMemories`           | `translationMemories.test.ts` | ⬜   |
-| `getTranslationMemory`              | `translationMemories.test.ts` | ⬜   |
-| `listTranslationMemorySegments`     | `translationMemories.test.ts` | ⬜   |
-| `deleteTranslationMemory`           | `translationMemories.test.ts` | ⬜   |
-| `createTranslationMemoryImport`     | `translationMemories.test.ts` | ⬜   |
-| `uploadTranslationMemoryFile`       | `translationMemories.test.ts` | ⬜   |
-| `createTranslationMemoryExport`     | `translationMemories.test.ts` | ⬜   |
-| `getTranslationMemoryJob`           | `translationMemories.test.ts` | ⬜   |
-| `waitUntilTranslationMemoryJobDone` | `translationMemories.test.ts` | ⬜   |
-| `downloadTranslationMemoryExport`   | `translationMemories.test.ts` | ⬜   |
+| `listTranslationMemories`           | `translationMemories.test.ts` | ✅   |
+| `getTranslationMemory`              | `translationMemories.test.ts` | ✅   |
+| `listTranslationMemorySegments`     | `translationMemories.test.ts` | ✅   |
+| `deleteTranslationMemory`           | `translationMemories.test.ts` | ✅   |
+| `createTranslationMemoryImport`     | `translationMemories.test.ts` | ✅   |
+| `uploadTranslationMemoryFile`       | `translationMemories.test.ts` | ✅   |
+| `createTranslationMemoryExport`     | `translationMemories.test.ts` | ✅   |
+| `getTranslationMemoryJob`           | `translationMemories.test.ts` | ✅   |
+| `waitUntilTranslationMemoryJobDone` | `translationMemories.test.ts` | ✅   |
+| `downloadTranslationMemoryExport`   | `translationMemories.test.ts` | ✅   |
 
 ## DeepLAdminClient
 
