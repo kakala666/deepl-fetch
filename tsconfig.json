@@ -17,5 +17,6 @@
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "scripts"],
+  "exclude": ["tests/runtime"]
 }
