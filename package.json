@@ -1,0 +1,51 @@
+{
+  "name": "deepl-fetch",
+  "version": "0.0.0",
+  "description": "Unofficial, dependency-free DeepL API client built on web-standard fetch. Runs on Bun, Node.js, Deno and edge runtimes. API-compatible port of deepl-node.",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "deepl",
+    "translation",
+    "translate",
+    "fetch",
+    "bun",
+    "deno",
+    "edge"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./fs": {
+      "types": "./dist/fs/index.d.ts",
+      "bun": "./dist/fs/bun.js",
+      "workerd": "./dist/fs/unsupported.js",
+      "import": "./dist/fs/node.js"
+    }
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "build": "tsc -p tsconfig.build.json",
+    "check": "bun run typecheck && bun run lint && bun test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,20 @@
+# 从 deepl-node 迁移
+
+大多数情况下只需修改 import：
+
+```diff
+- import * as deepl from 'deepl-node';
++ import * as deepl from 'deepl-fetch';
+```
+
+## 差异
+
+| deepl-node | deepl-fetch |
+|---|---|
+| `Buffer`、Node 流（`fs.ReadStream` 等） | `Uint8Array`、`ArrayBuffer`、`Blob`、`ReadableStream` |
+| 接受文件路径的方法（`translateDocument` 传路径、`importTranslationMemoryFromFilepath`、`exportTranslationMemoryToFilepath`） | 核心方法接受二进制数据；文件路径版本从 `deepl-fetch/fs` 导入 |
+| `proxy` 选项（axios 实现） | 保留同样的格式。Bun、Deno 原生支持；Node 上请注入 `fetch`（见下文） |
+| `loglevel` 日志 | 通过 `logger` 选项注入 |
+| — | 新增 `fetch` 选项，可注入自定义的 `fetch` 实现 |
+
+> 本文件会在移植过程中持续补充。
