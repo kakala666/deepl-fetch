@@ -50,7 +50,9 @@ export function fakeServer(): FakeServer {
     }
     route.used = true;
     const body = typeof route.body === 'string' ? route.body : JSON.stringify(route.body);
-    return new Response(body, { status: route.status });
+    // The Response constructor refuses a body for these statuses.
+    const nullBody = [101, 204, 205, 304].includes(route.status);
+    return new Response(nullBody ? null : body, { status: route.status });
   };
 
   return {

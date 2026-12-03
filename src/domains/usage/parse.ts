@@ -93,7 +93,8 @@ function parseUsageProducts(products: unknown): UsageProduct[] | undefined {
   });
 }
 
-export function parseUsage(obj: UsageApiResponse): Usage {
+export function parseUsage(body: unknown): Usage {
+  const obj = body as UsageApiResponse;
   return new UsageImpl(parseUsageDetail(obj, 'character'), {
     apiKeyCharacter: parseUsageDetail(obj, 'api_key_character'),
     speechToTextMinutes: parseUsageDetail(obj, 'speech_to_text_minutes'),

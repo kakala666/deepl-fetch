@@ -1,5 +1,13 @@
 export { DeepLClient } from './clients/deepl-client.ts';
-export { ArgumentError, DeepLError } from './core/errors.ts';
+export {
+  ArgumentError,
+  AuthorizationError,
+  DeepLError,
+  DocumentNotReadyError,
+  NotFoundError,
+  QuotaExceededError,
+  TooManyRequestsError,
+} from './core/errors.ts';
 export {
   type DeepLClientOptions,
   type HttpClientOptions,
