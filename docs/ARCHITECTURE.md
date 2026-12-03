@@ -46,7 +46,7 @@ src/
 │  ├─ encoding.ts            # 表单、查询串、JSON、额外请求参数
 │  ├─ binary.ts              # 统一处理二进制输入，流相关工具
 │  ├─ platform.ts            # 运行时检测、User-Agent
-│  ├─ proxy.ts / proxy.bun.ts# 代理：标准实现与 Bun 实现（条件导出）
+│  ├─ proxy.ts               # 代理：Bun 用 fetch 的 proxy 选项，Deno 用 createHttpClient，其余提示注入 fetch
 │  ├─ logger.ts              # 可注入的 logger（替代 loglevel）
 │  └─ options.ts             # 客户端选项、默认值、免费版 Key（:fx）选服务器地址
 ├─ shared/

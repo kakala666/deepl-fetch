@@ -20,6 +20,7 @@ export {
   isFreeAccountAuthKey,
 } from './core/options.ts';
 export type { AppInfo } from './core/platform.ts';
+export type { ProxyConfig } from './core/proxy.ts';
 export type * from './core/request-options.ts';
 export type * from './domains/admin/types.ts';
 export { DocumentTranslationError } from './domains/document/errors.ts';

@@ -2,6 +2,7 @@ import { VERSION } from '../version.ts';
 import { ArgumentError } from './errors.ts';
 import type { Logger } from './logger.ts';
 import { type AppInfo, buildUserAgent } from './platform.ts';
+import type { ProxyConfig } from './proxy.ts';
 
 /** Options for the HTTP behaviour of a client. */
 export interface HttpClientOptions {
@@ -33,6 +34,14 @@ export interface HttpClientOptions {
    * Use it to route requests through a proxy agent, or to intercept requests in tests.
    */
   fetch?: typeof fetch;
+
+  /**
+   * Define the host, port and protocol of the proxy server, either as a ProxyConfig or as a
+   * proxy URL such as 'http://user:pass@proxy.example.com:3128'. A proxy URL must use http or
+   * https and have a host; any other string throws an ArgumentError. Supported on Bun and Deno;
+   * on Node.js, pass a fetch that uses a proxy agent instead.
+   */
+  proxy?: ProxyConfig | string;
 
   /**
    * Define if the library is allowed to send more detailed information about which platform

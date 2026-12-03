@@ -9,6 +9,7 @@ import {
   resolveMaxRetries,
   resolveServerUrl,
 } from '../core/options.ts';
+import { withProxy } from '../core/proxy.ts';
 
 /** Validates and trims an auth key; throws ArgumentError for an empty one. */
 export function checkAuthKey(authKey: string, name: string): string {
@@ -33,7 +34,7 @@ export function createHttpClients(
     serverUrl: resolveServerUrl(key, serverUrl),
     maxRetries: resolveMaxRetries(options.maxRetries),
     minTimeout: options.minTimeout ?? DEFAULT_MIN_TIMEOUT,
-    fetch: options.fetch ?? globalThis.fetch,
+    fetch: withProxy(options.fetch ?? globalThis.fetch, options.proxy),
     clock: clockFrom(options),
     logger: options.logger ?? silentLogger,
   };
