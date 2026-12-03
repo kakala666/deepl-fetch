@@ -27,6 +27,8 @@ export type * from './domains/style-rules/types.ts';
 export type * from './domains/translate/types.ts';
 export type * from './domains/translation-memory/types.ts';
 export type * from './domains/usage/types.ts';
+export { WritingStyle, WritingTone } from './domains/write/styles.ts';
+export type * from './domains/write/types.ts';
 export type { GlossaryId, StyleId, TranslationMemoryId } from './shared/ids.ts';
 export type * from './shared/language-codes.ts';
 export type {

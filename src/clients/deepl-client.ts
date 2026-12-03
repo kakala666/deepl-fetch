@@ -23,6 +23,12 @@ import * as translate from '../domains/translate/operations.ts';
 import type { TextResult, TranslateTextOptions } from '../domains/translate/types.ts';
 import * as usage from '../domains/usage/operations.ts';
 import type { Usage } from '../domains/usage/types.ts';
+import * as write from '../domains/write/operations.ts';
+import type {
+  CorrectTextOptions,
+  RephraseTextOptions,
+  WriteResult,
+} from '../domains/write/types.ts';
 import type { SourceLanguageCodeInput, TargetLanguageCodeInput } from '../shared/language-codes.ts';
 
 export class DeepLClient {
@@ -126,5 +132,39 @@ export class DeepLClient {
     options?: TranslateTextOptions,
   ): Promise<T extends string ? TextResult : TextResult[]> {
     return translate.translateText(this.http, texts, sourceLang, targetLang, options);
+  }
+
+  /**
+   * Rephrases the given text(s), optionally in a writing style or tone.
+   * @param texts Text to rephrase, or an array of texts.
+   * @param targetLang Target language code, or `null` to keep the language of the input text.
+   * @param options Rephrasing options, see {@link RephraseTextOptions}.
+   * @return Promise of a {@link WriteResult}, or an array of them if `texts` is an array.
+   * @throws {ArgumentError} If targetLang is an empty string.
+   * @throws {DeepLError} If any error occurs while communicating with the DeepL API.
+   */
+  rephraseText<T extends string | string[]>(
+    texts: T,
+    targetLang?: string | null,
+    options?: RephraseTextOptions,
+  ): Promise<T extends string ? WriteResult : WriteResult[]> {
+    return write.rephraseText(this.http, texts, targetLang, options);
+  }
+
+  /**
+   * Corrects grammar, spelling and punctuation of the given text(s).
+   * @param texts Text to correct, or an array of texts.
+   * @param targetLang Target language code, or `null` to keep the language of the input text.
+   * @param options Additional options, see {@link CorrectTextOptions}.
+   * @return Promise of a {@link WriteResult}, or an array of them if `texts` is an array.
+   * @throws {ArgumentError} If targetLang is an empty string.
+   * @throws {DeepLError} If any error occurs while communicating with the DeepL API.
+   */
+  correctText<T extends string | string[]>(
+    texts: T,
+    targetLang?: string | null,
+    options?: CorrectTextOptions,
+  ): Promise<T extends string ? WriteResult : WriteResult[]> {
+    return write.correctText(this.http, texts, targetLang, options);
   }
 }

@@ -44,8 +44,8 @@
 
 | 方法           | 参考测试               | 状态 |
 | -------------- | ---------------------- | ---- |
-| `rephraseText` | `rephraseText.test.ts` | ⬜   |
-| `correctText`  | `correctText.test.ts`  | ⬜   |
+| `rephraseText` | `rephraseText.test.ts` | ✅   |
+| `correctText`  | `correctText.test.ts`  | ✅   |
 
 ### document
 

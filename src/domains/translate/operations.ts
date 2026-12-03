@@ -5,9 +5,10 @@ import type {
   SourceLanguageCodeInput,
   TargetLanguageCodeInput,
 } from '../../shared/language-codes.ts';
+import { setTexts } from '../../shared/texts.ts';
 import { buildTranslationBody } from '../../shared/translation.ts';
 import { parseTextResults } from './parse.ts';
-import { setTextOptions, setTexts } from './request.ts';
+import { setTextOptions } from './request.ts';
 import type { TextResult, TranslateTextOptions } from './types.ts';
 
 export async function translateText<T extends string | string[]>(

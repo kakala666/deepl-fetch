@@ -1,4 +1,3 @@
-import { ArgumentError } from '../../core/errors.ts';
 import { setStyleAndTranslationMemoryOptions, type TagList } from '../../shared/translation.ts';
 import type { TranslateTextOptions } from './types.ts';
 
@@ -6,24 +5,6 @@ import type { TranslateTextOptions } from './types.ts';
 function toTagArray(tagList: TagList): string[] {
   const tags = typeof tagList === 'string' ? [tagList] : tagList;
   return tags.flatMap((tag) => tag.split(',')).map((tag) => tag.trim());
-}
-
-/**
- * Validates the texts and sets them as the `text` array of the body; returns whether a single
- * text, rather than an array, was given.
- */
-export function setTexts(body: Record<string, unknown>, texts: string | string[]): boolean {
-  const singular = !Array.isArray(texts);
-  const textArray = singular ? [texts] : texts;
-  for (const text of textArray) {
-    if (text.length === 0) {
-      throw new ArgumentError(
-        'texts parameter must be a non-empty string or array of non-empty strings',
-      );
-    }
-  }
-  body.text = textArray;
-  return singular;
 }
 
 /**
