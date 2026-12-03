@@ -1,7 +1,7 @@
 import type { Clock } from './clock.ts';
-import { ConnectionError } from './errors.ts';
+import { ConnectionError, DeepLError } from './errors.ts';
 import { type Logger, withDetails } from './logger.ts';
-import { toConnectionError } from './network.ts';
+import { isUnsentRequestError, toConnectionError } from './network.ts';
 import { BackoffTimer } from './retry.ts';
 import { type ErrorContext, isRetryableStatus, throwForStatus } from './status.ts';
 
@@ -15,6 +15,12 @@ export interface HttpRequest {
   body?: RequestBody;
   errorContext?: ErrorContext;
   signal?: AbortSignal | undefined;
+  /**
+   * Set for requests that create a resource: they are retried only when the server cannot have
+   * processed them (HTTP 429, or a request that was never sent), so a retry never creates a
+   * duplicate.
+   */
+  createsResource?: boolean;
 }
 
 export interface HttpClientConfig {
@@ -27,10 +33,19 @@ export interface HttpClientConfig {
   logger: Logger;
 }
 
-type AttemptResult = { status: number; content: string } | { error: ConnectionError };
+/**
+ * The outcome of one attempt: a response, or a connection error. `unsent` marks a request that
+ * never reached the server; `cutOff` a response whose body failed mid-read.
+ */
+type AttemptResult =
+  | { status: number; content: string }
+  | { error: ConnectionError; unsent: boolean; cutOff: boolean };
 
-function shouldRetry(result: AttemptResult): boolean {
-  return 'error' in result ? result.error.shouldRetry : isRetryableStatus(result.status);
+function shouldRetry(result: AttemptResult, createsResource: boolean): boolean {
+  if ('error' in result) {
+    return createsResource ? result.unsent : result.error.shouldRetry;
+  }
+  return createsResource ? result.status === 429 : isRetryableStatus(result.status);
 }
 
 /**
@@ -137,12 +152,15 @@ export class HttpClient {
     const target = `${request.method} ${request.path}`;
     logger.info(`Request to DeepL API ${target}`);
     logger.debug(`Request details: ${describeBody(request)}`);
+    const createsResource = request.createsResource === true;
     const backoff = new BackoffTimer(this.config.clock);
     let result: AttemptResult;
     for (;;) {
       const timeoutMs = Math.max(this.config.minTimeout, backoff.timeUntilDeadline());
       result = await this.attempt(request, timeoutMs);
-      if (!shouldRetry(result) || backoff.numRetries >= this.config.maxRetries) break;
+      if (!shouldRetry(result, createsResource) || backoff.numRetries >= this.config.maxRetries) {
+        break;
+      }
       if ('error' in result) {
         logger.debug(`Encountered a retryable-error: ${result.error.message}`);
       }
@@ -152,10 +170,25 @@ export class HttpClient {
       );
       await backoff.sleepUntilDeadline(request.signal);
     }
-    if ('error' in result) throw result.error;
+    if ('error' in result) {
+      if (createsResource) {
+        // Only an unsent request is safe to repeat; a cut-off body is still reported as
+        // retryable, and the caller decides whether to repeat the request.
+        result.error.shouldRetry = result.unsent || result.cutOff;
+      }
+      throw result.error;
+    }
     logger.info(`DeepL API response ${target} ${result.status}`);
     logger.debug(withDetails('Response details:', { content: result.content }));
-    throwForStatus(result.status, result.content, request.errorContext ?? 'default');
+    try {
+      throwForStatus(result.status, result.content, request.errorContext ?? 'default');
+    } catch (error) {
+      // A 5xx may come after the server processed the request: only a 429 is safe to repeat.
+      if (createsResource && error instanceof DeepLError) {
+        error.shouldRetry = result.status === 429;
+      }
+      throw error;
+    }
     return result.content;
   }
 
@@ -166,6 +199,7 @@ export class HttpClient {
     if (request.query) url.search = request.query.toString();
     const { headers, body } = encodeBody(this.config.headers, request.body);
     const timeout = new IdleTimeout(timeoutMs, request.signal);
+    let responded = false;
     try {
       const response = await this.config.fetch(url, {
         method: request.method,
@@ -174,6 +208,7 @@ export class HttpClient {
         redirect: 'manual',
         signal: timeout.signal,
       });
+      responded = true;
       timeout.restart();
       this.config.logger.debug(
         withDetails('Trace details:', { xTraceId: response.headers.get('x-trace-id') }),
@@ -182,10 +217,12 @@ export class HttpClient {
     } catch (error) {
       // Caller cancellation is never wrapped or retried.
       if (request.signal?.aborted) throw request.signal.reason;
-      if (timeout.signal.aborted && timeout.signal.reason instanceof ConnectionError) {
-        return { error: timeout.signal.reason };
-      }
-      return { error: toConnectionError(error) };
+      const timedOut = timeout.signal.aborted && timeout.signal.reason instanceof ConnectionError;
+      return {
+        error: timedOut ? (timeout.signal.reason as ConnectionError) : toConnectionError(error),
+        unsent: !responded && !timedOut && isUnsentRequestError(error),
+        cutOff: responded,
+      };
     } finally {
       timeout.clear();
     }

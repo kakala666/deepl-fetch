@@ -14,7 +14,7 @@
 | 取消（`AbortSignal`）                                            | `cancellation.test.ts`       | 🟨   |
 | 代理（Bun / Deno / Node 提示）                                   | `realApi/proxy.test.ts`      | ⬜   |
 | `isFreeAccountAuthKey`                                           | —                            | ✅   |
-| `GlossaryEntries`                                                | `glossaries.test.ts`         | ⬜   |
+| `GlossaryEntries`                                                | `glossaries.test.ts`         | ✅   |
 
 ## DeepLClient
 
@@ -61,12 +61,12 @@
 
 | 方法                    | 参考测试             | 状态 |
 | ----------------------- | -------------------- | ---- |
-| `createGlossary`        | `glossaries.test.ts` | ⬜   |
-| `createGlossaryWithCsv` | `glossaries.test.ts` | ⬜   |
-| `getGlossary`           | `glossaries.test.ts` | ⬜   |
-| `listGlossaries`        | `glossaries.test.ts` | ⬜   |
-| `getGlossaryEntries`    | `glossaries.test.ts` | ⬜   |
-| `deleteGlossary`        | `glossaries.test.ts` | ⬜   |
+| `createGlossary`        | `glossaries.test.ts` | ✅   |
+| `createGlossaryWithCsv` | `glossaries.test.ts` | ✅   |
+| `getGlossary`           | `glossaries.test.ts` | ✅   |
+| `listGlossaries`        | `glossaries.test.ts` | ✅   |
+| `getGlossaryEntries`    | `glossaries.test.ts` | ✅   |
+| `deleteGlossary`        | `glossaries.test.ts` | ✅   |
 
 ### multilingual-glossary（v3）
 
@@ -153,9 +153,10 @@
 
 ## deepl-fetch/fs（文件路径版）
 
-| 方法                                        | 对应 deepl-node                 | 状态 |
-| ------------------------------------------- | ------------------------------- | ---- |
-| `translateDocument`（路径输入输出）         | `DeepLClient.translateDocument` | ⬜   |
-| `importTranslationMemoryFromFilepath`       | 同名方法                        | ⬜   |
-| `exportTranslationMemoryToFilepath`         | 同名方法                        | ⬜   |
-| `FileSystemPort` 契约（Bun 实现、标准实现） | —                               | ⬜   |
+| 方法                                        | 对应 deepl-node                     | 状态 |
+| ------------------------------------------- | ----------------------------------- | ---- |
+| `translateDocument`（路径输入输出）         | `DeepLClient.translateDocument`     | ⬜   |
+| `createGlossaryWithCsv`（路径输入）         | `DeepLClient.createGlossaryWithCsv` | ⬜   |
+| `importTranslationMemoryFromFilepath`       | 同名方法                            | ⬜   |
+| `exportTranslationMemoryToFilepath`         | 同名方法                            | ⬜   |
+| `FileSystemPort` 契约（Bun 实现、标准实现） | —                                   | ⬜   |

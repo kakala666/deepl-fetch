@@ -1,3 +1,4 @@
+import type { BinaryInput } from '../core/binary.ts';
 import { clockFrom } from '../core/clock.ts';
 import { ArgumentError } from '../core/errors.ts';
 import { HttpClient } from '../core/http-client.ts';
@@ -10,6 +11,8 @@ import {
   resolveServerUrl,
 } from '../core/options.ts';
 import type { RequestOptions } from '../core/request-options.ts';
+import * as glossary from '../domains/glossary/operations.ts';
+import type { GlossaryInfo } from '../domains/glossary/types.ts';
 import * as languages from '../domains/languages/operations.ts';
 import type {
   GetLanguagesForResourceOptions,
@@ -29,7 +32,13 @@ import type {
   RephraseTextOptions,
   WriteResult,
 } from '../domains/write/types.ts';
-import type { SourceLanguageCodeInput, TargetLanguageCodeInput } from '../shared/language-codes.ts';
+import type { GlossaryEntries } from '../shared/glossary-entries.ts';
+import type { GlossaryId } from '../shared/ids.ts';
+import type {
+  LanguageCodeInput,
+  SourceLanguageCodeInput,
+  TargetLanguageCodeInput,
+} from '../shared/language-codes.ts';
 
 export class DeepLClient {
   private readonly http: HttpClient;
@@ -166,5 +175,99 @@ export class DeepLClient {
     options?: CorrectTextOptions,
   ): Promise<T extends string ? WriteResult : WriteResult[]> {
     return write.correctText(this.http, texts, targetLang, options);
+  }
+
+  /**
+   * Creates a new glossary on the DeepL server with given name, languages, and entries.
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * @param name User-defined name to assign to the glossary.
+   * @param sourceLang Language code of the glossary source terms.
+   * @param targetLang Language code of the glossary target terms.
+   * @param entries The source- & target-term pairs to add to the glossary.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Fulfills with a GlossaryInfo containing details about the created glossary.
+   */
+  createGlossary(
+    name: string,
+    sourceLang: LanguageCodeInput,
+    targetLang: LanguageCodeInput,
+    entries: GlossaryEntries,
+    options?: RequestOptions,
+  ): Promise<GlossaryInfo> {
+    return glossary.createGlossary(this.http, name, sourceLang, targetLang, entries, options);
+  }
+
+  /**
+   * Creates a new glossary on DeepL server with given name, languages, and CSV data.
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * @param name User-defined name to assign to the glossary.
+   * @param sourceLang Language code of the glossary source terms.
+   * @param targetLang Language code of the glossary target terms.
+   * @param csvContent The CSV content: bytes, a Blob or a stream. To read a CSV file by path,
+   *     use `createGlossaryWithCsv` of `deepl-fetch/fs`.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Fulfills with a GlossaryInfo containing details about the created glossary.
+   */
+  createGlossaryWithCsv(
+    name: string,
+    sourceLang: LanguageCodeInput,
+    targetLang: LanguageCodeInput,
+    csvContent: BinaryInput,
+    options?: RequestOptions,
+  ): Promise<GlossaryInfo> {
+    return glossary.createGlossaryWithCsv(
+      this.http,
+      name,
+      sourceLang,
+      targetLang,
+      csvContent,
+      options,
+    );
+  }
+
+  /**
+   * Retrieves information about the glossary with the specified ID.
+   * This does not retrieve the glossary entries.
+   * @param glossaryId ID of glossary to retrieve.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Fulfills with GlossaryInfo containing details about the glossary.
+   */
+  getGlossary(glossaryId: GlossaryId, options?: RequestOptions): Promise<GlossaryInfo> {
+    return glossary.getGlossary(this.http, glossaryId, options);
+  }
+
+  /**
+   * Retrieves information about all available glossaries.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Fulfills with array of GlossaryInfo containing details about all available glossaries.
+   */
+  listGlossaries(options?: RequestOptions): Promise<GlossaryInfo[]> {
+    return glossary.listGlossaries(this.http, options);
+  }
+
+  /**
+   * Retrieves the entries stored with the glossary with the given glossary ID or GlossaryInfo.
+   * @param glossary Glossary ID or GlossaryInfo of glossary to retrieve entries of.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Fulfills with GlossaryEntries holding the glossary entries.
+   */
+  getGlossaryEntries(
+    glossaryToQuery: GlossaryId | GlossaryInfo,
+    options?: RequestOptions,
+  ): Promise<GlossaryEntries> {
+    return glossary.getGlossaryEntries(this.http, glossaryToQuery, options);
+  }
+
+  /**
+   * Deletes the glossary with the given glossary ID or GlossaryInfo.
+   * @param glossary Glossary ID or GlossaryInfo of glossary to be deleted.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Fulfills with undefined when the glossary is deleted.
+   */
+  deleteGlossary(
+    glossaryToDelete: GlossaryId | GlossaryInfo,
+    options?: RequestOptions,
+  ): Promise<void> {
+    return glossary.deleteGlossary(this.http, glossaryToDelete, options);
   }
 }

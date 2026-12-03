@@ -1,6 +1,7 @@
 // The public API. Each domain's types.ts holds only public types, so it is exported whole.
 
 export { DeepLClient } from './clients/deepl-client.ts';
+export type { BinaryInput } from './core/binary.ts';
 export {
   ArgumentError,
   AuthorizationError,
@@ -29,6 +30,7 @@ export type * from './domains/translation-memory/types.ts';
 export type * from './domains/usage/types.ts';
 export { WritingStyle, WritingTone } from './domains/write/styles.ts';
 export type * from './domains/write/types.ts';
+export { GlossaryEntries } from './shared/glossary-entries.ts';
 export type { GlossaryId, StyleId, TranslationMemoryId } from './shared/ids.ts';
 export type * from './shared/language-codes.ts';
 export type {

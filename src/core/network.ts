@@ -18,6 +18,25 @@ const RETRYABLE_CODES = new Set([
   'ENETDOWN',
 ]);
 
+/**
+ * Error codes of failures before the request was sent: DNS failures, refused connections and
+ * unreachable hosts or networks. The server cannot have processed such a request.
+ */
+const UNSENT_CODES = new Set([
+  'EAI_AGAIN',
+  'ENOTFOUND',
+  'ECONNREFUSED',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ENETDOWN',
+]);
+
+/** True if fetch failed with an error that shows the request was never sent. */
+export function isUnsentRequestError(error: unknown): boolean {
+  const code = errorCode(error);
+  return code !== undefined && UNSENT_CODES.has(code);
+}
+
 function errorCode(error: unknown): string | undefined {
   const own = (error as { code?: unknown } | null)?.code;
   if (typeof own === 'string') return own;
