@@ -1,6 +1,6 @@
 {
   "name": "deepl-fetch",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Unofficial, dependency-free DeepL API client built on web-standard fetch. Runs on Bun, Node.js, Deno and edge runtimes. API-compatible port of deepl-node.",
   "license": "MIT",
   "author": "kakala666",
