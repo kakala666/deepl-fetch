@@ -28,7 +28,7 @@ deepl-fetch 是 [deepl-node](https://github.com/DeepLcom/deepl-node)（MIT）的
 
 1. `core` 不引用 `shared`、`domains`、`clients`、`fs`。
 2. `shared` 只能引用 `core`。
-3. `domains/<a>` 不引用 `domains/<b>`；需要共用的放进 `shared`。
+3. `domains/<a>` 不引用 `domains/<b>`；需要共用的放进 `shared`。一个领域的选项若要接受另一个领域的资源（例如翻译选项接受 `GlossaryInfo`），该资源的信息类型放在 `shared/resources.ts`，由所属领域重新导出。
 4. 只有 `clients` 组合多个领域。
 5. `fs` 只依赖包的公共出口（`src/index.ts`）。
 
@@ -51,8 +51,12 @@ src/
 │  └─ options.ts             # 客户端选项、默认值、免费版 Key（:fx）选服务器地址
 ├─ shared/
 │  ├─ language.ts            # 语言码的标准化和校验
-│  ├─ ids.ts                 # extractXxxId
-│  └─ csv.ts
+│  ├─ language-codes.ts      # 语言码类型
+│  ├─ ids.ts                 # 资源 ID 与引用类型（ID 或信息对象）、extractXxxId
+│  ├─ resources.ts           # 被其他领域引用的资源信息类型（GlossaryInfo、StyleRuleInfo 等）
+│  ├─ glossary-entries.ts    # GlossaryEntries（v2 与多语言术语表共用）
+│  ├─ texts.ts               # 文本数组的校验（translate 与 write 共用）
+│  └─ translation.ts         # 文本与文档翻译共用的请求体字段
 ├─ domains/
 │  ├─ translate/             # /v2/translate
 │  ├─ write/                 # /v2/write/rephrase、/v2/write/correct

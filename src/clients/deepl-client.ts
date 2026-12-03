@@ -46,6 +46,12 @@ import type {
   SpokenTermsList,
   UpdateSpokenTermsOptions,
 } from '../domains/spoken-terms/types.ts';
+import * as styleProfiles from '../domains/style-profiles/operations.ts';
+import type {
+  CreateStyleProfileOptions,
+  StyleProfile,
+  UpdateStyleProfileOptions,
+} from '../domains/style-profiles/types.ts';
 import * as styleRules from '../domains/style-rules/operations.ts';
 import type {
   CreateStyleRuleCustomInstructionOptions,
@@ -945,5 +951,64 @@ export class DeepLClient {
       instructionId,
       options,
     );
+  }
+
+  /**
+   * Lists the style profiles of the account.
+   * @param page Page number for pagination, 0-indexed (optional).
+   * @param pageSize Number of items per page (optional).
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  listStyleProfiles(
+    page?: number,
+    pageSize?: number,
+    options?: RequestOptions,
+  ): Promise<StyleProfile[]> {
+    return styleProfiles.listStyleProfiles(this.http, page, pageSize, options);
+  }
+
+  /**
+   * Creates a style profile: a named set of linked glossaries, style rule lists and
+   * translation memories.
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * @param name Name of the style profile.
+   * @param options The linked resources and other fields, see {@link CreateStyleProfileOptions}.
+   */
+  createStyleProfile(name: string, options?: CreateStyleProfileOptions): Promise<StyleProfile> {
+    return styleProfiles.createStyleProfile(this.http, name, options);
+  }
+
+  /**
+   * Retrieves a style profile.
+   * @param styleProfile The ID of the style profile, or a StyleProfile.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @throws {ArgumentError} If the ID is empty.
+   */
+  getStyleProfile(
+    styleProfile: string | StyleProfile,
+    options?: RequestOptions,
+  ): Promise<StyleProfile> {
+    return styleProfiles.getStyleProfile(this.http, styleProfile, options);
+  }
+
+  /**
+   * Updates a style profile; options left undefined are not changed.
+   * @param styleProfile The ID of the style profile, or a StyleProfile.
+   * @param options The changes, see {@link UpdateStyleProfileOptions}.
+   */
+  updateStyleProfile(
+    styleProfile: string | StyleProfile,
+    options?: UpdateStyleProfileOptions,
+  ): Promise<StyleProfile> {
+    return styleProfiles.updateStyleProfile(this.http, styleProfile, options);
+  }
+
+  /**
+   * Deletes a style profile.
+   * @param styleProfile The ID of the style profile, or a StyleProfile.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  deleteStyleProfile(styleProfile: string | StyleProfile, options?: RequestOptions): Promise<void> {
+    return styleProfiles.deleteStyleProfile(this.http, styleProfile, options);
   }
 }

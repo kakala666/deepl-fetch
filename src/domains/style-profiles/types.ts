@@ -1,26 +1,41 @@
+import type { BaseRequestOptions } from '../../core/request-options.ts';
+import type { GlossaryRef, StyleRuleRef, TranslationMemoryRef } from '../../shared/ids.ts';
+
 /**
- * Information about a style profile: a named set of linked glossaries, style rule lists and
- * translation memories.
+ * Options for createStyleProfile(). An option left undefined is not sent. An empty string or
+ * empty array is sent as given.
  */
-export interface StyleProfile {
-  /** Unique ID assigned to the style profile. */
-  readonly styleProfileId: string;
-  /** User-defined name of the style profile. */
-  readonly name: string;
-  /** Free-text description; undefined if the style profile has none. */
-  readonly description?: string;
-  /** The industry the style profile is written for; undefined if the style profile has none. */
-  readonly industry?: string;
-  /** IDs of the linked glossaries, highest priority first. */
-  readonly glossaryIds: string[];
-  /** IDs of the linked style rule lists. */
-  readonly styleRuleIds: string[];
-  /** IDs of the linked translation memories. */
-  readonly translationMemoryIds: string[];
+export interface CreateStyleProfileOptions extends BaseRequestOptions {
+  /** Free-text description of the style profile. In an update, '' clears it. */
+  description?: string;
+  /** The industry the style profile is written for. In an update, '' clears it. */
+  industry?: string;
+  /**
+   * Glossaries to link, as IDs or GlossaryInfo / MultilingualGlossaryInfo objects, highest
+   * priority first. In an update, the array replaces the linked glossaries in full; [] unlinks
+   * all of them. Elements are sent as given; the API rejects invalid IDs.
+   */
+  glossaryIds?: GlossaryRef[];
+  /**
+   * Style rule lists to link, as IDs or StyleRuleInfo objects. In an update, the array replaces
+   * the linked style rule lists in full; [] unlinks all of them. Elements are sent as given;
+   * the API rejects invalid IDs.
+   */
+  styleRuleIds?: StyleRuleRef[];
+  /**
+   * Translation memories to link, as IDs or TranslationMemoryInfo objects. In an update, the
+   * array replaces the linked translation memories in full; [] unlinks all of them. Elements
+   * are sent as given; the API rejects invalid IDs.
+   */
+  translationMemoryIds?: TranslationMemoryRef[];
   /** Whether the order of glossaryIds sets the priority of the glossaries. */
-  readonly glossaryPriorityOrderEnabled: boolean;
-  /** Time when the style profile was created. */
-  readonly creationTime: Date;
-  /** Time when the style profile was last updated. */
-  readonly updatedTime: Date;
+  glossaryPriorityOrderEnabled?: boolean;
 }
+
+/** Options for updateStyleProfile(). Options left undefined are not changed. */
+export interface UpdateStyleProfileOptions extends CreateStyleProfileOptions {
+  /** New name of the style profile. */
+  name?: string;
+}
+
+export type { StyleProfile } from '../../shared/resources.ts';

@@ -54,6 +54,7 @@ const creates: [string, (client: deepl.DeepLClient) => Promise<unknown>, unknown
     { spoken_terms_id: 's-1', name: 's', creation_time: '2026-10-23T17:15:53Z' },
   ],
   ['/v3/style_rules', (c) => c.createStyleRule('r', 'en'), { style_id: 's-1' }],
+  ['/v3/style_profiles', (c) => c.createStyleProfile('p'), { style_profile_id: 'p-1' }],
   [
     '/v3/style_rules/s-1/custom_instructions',
     (c) => c.createStyleRuleCustomInstruction('s-1', 'l', 'p'),

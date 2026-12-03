@@ -118,11 +118,11 @@
 
 | 方法                 | 参考测试                | 状态 |
 | -------------------- | ----------------------- | ---- |
-| `listStyleProfiles`  | `styleProfiles.test.ts` | ⬜   |
-| `createStyleProfile` | `styleProfiles.test.ts` | ⬜   |
-| `getStyleProfile`    | `styleProfiles.test.ts` | ⬜   |
-| `updateStyleProfile` | `styleProfiles.test.ts` | ⬜   |
-| `deleteStyleProfile` | `styleProfiles.test.ts` | ⬜   |
+| `listStyleProfiles`  | `styleProfiles.test.ts` | ✅   |
+| `createStyleProfile` | `styleProfiles.test.ts` | ✅   |
+| `getStyleProfile`    | `styleProfiles.test.ts` | ✅   |
+| `updateStyleProfile` | `styleProfiles.test.ts` | ✅   |
+| `deleteStyleProfile` | `styleProfiles.test.ts` | ✅   |
 
 ### translation-memory
 

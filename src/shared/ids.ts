@@ -1,21 +1,26 @@
 import { ArgumentError } from '../core/errors.ts';
+import type {
+  GlossaryInfo,
+  MultilingualGlossaryInfo,
+  StyleProfile,
+  StyleRuleInfo,
+  TranslationMemoryInfo,
+} from './resources.ts';
 
 export type GlossaryId = string;
 export type StyleId = string;
 export type TranslationMemoryId = string;
 
-// References to resources of other domains, as the shapes this library reads from them: an ID
-// string, or any object carrying the ID, such as a GlossaryInfo. Domains use these instead of
-// each other's types, so they stay independent; the full info types are assignable to them.
+// References to resources: an ID, or the info object of the resource, as deepl-node accepts.
 
 /** A glossary: its ID, or a GlossaryInfo or MultilingualGlossaryInfo. */
-export type GlossaryRef = GlossaryId | { readonly glossaryId: GlossaryId };
+export type GlossaryRef = GlossaryId | GlossaryInfo | MultilingualGlossaryInfo;
 /** A style rule list: its ID, or a StyleRuleInfo. */
-export type StyleRuleRef = StyleId | { readonly styleId: StyleId };
+export type StyleRuleRef = StyleId | StyleRuleInfo;
 /** A style profile: its ID, or a StyleProfile. */
-export type StyleProfileRef = string | { readonly styleProfileId: string };
+export type StyleProfileRef = string | StyleProfile;
 /** A translation memory: its ID, or a TranslationMemoryInfo. */
-export type TranslationMemoryRef = TranslationMemoryId | { readonly translationMemoryId: string };
+export type TranslationMemoryRef = TranslationMemoryId | TranslationMemoryInfo;
 
 /** The ID of a glossary given as an ID or an object carrying it. */
 export function extractGlossaryId(glossary: GlossaryRef): GlossaryId {
