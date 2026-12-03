@@ -6,10 +6,10 @@
   "author": "kakala666",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kakala666/npm-fetch.git"
+    "url": "git+https://github.com/kakala666/deepl-fetch.git"
   },
-  "homepage": "https://github.com/kakala666/npm-fetch#readme",
-  "bugs": "https://github.com/kakala666/npm-fetch/issues",
+  "homepage": "https://github.com/kakala666/deepl-fetch#readme",
+  "bugs": "https://github.com/kakala666/deepl-fetch/issues",
   "type": "module",
   "keywords": [
     "deepl",
