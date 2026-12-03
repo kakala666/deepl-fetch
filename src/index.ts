@@ -1,5 +1,6 @@
 // The public API. Each domain's types.ts holds only public types, so it is exported whole.
 
+export { DeepLAdminClient, type DeepLAdminClientOptions } from './clients/admin-client.ts';
 export { DeepLClient } from './clients/deepl-client.ts';
 export type { BinaryInput } from './core/binary.ts';
 export {
@@ -20,6 +21,7 @@ export {
 } from './core/options.ts';
 export type { AppInfo } from './core/platform.ts';
 export type * from './core/request-options.ts';
+export type * from './domains/admin/types.ts';
 export { DocumentTranslationError } from './domains/document/errors.ts';
 export type * from './domains/document/types.ts';
 export type * from './domains/glossary/types.ts';

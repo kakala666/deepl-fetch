@@ -143,13 +143,13 @@
 
 | 方法                         | 参考测试              | 状态 |
 | ---------------------------- | --------------------- | ---- |
-| `getUsageAnalytics`          | `adminClient.test.ts` | ⬜   |
-| `getCustomTagUsageAnalytics` | `adminClient.test.ts` | ⬜   |
-| `createDeveloperKey`         | `adminClient.test.ts` | ⬜   |
-| `listDeveloperKeys`          | `adminClient.test.ts` | ⬜   |
-| `deactivateDeveloperKey`     | `adminClient.test.ts` | ⬜   |
-| `renameDeveloperKey`         | `adminClient.test.ts` | ⬜   |
-| `setDeveloperKeyUsageLimits` | `adminClient.test.ts` | ⬜   |
+| `getUsageAnalytics`          | `adminClient.test.ts` | ✅   |
+| `getCustomTagUsageAnalytics` | `adminClient.test.ts` | ✅   |
+| `createDeveloperKey`         | `adminClient.test.ts` | ✅   |
+| `listDeveloperKeys`          | `adminClient.test.ts` | ✅   |
+| `deactivateDeveloperKey`     | `adminClient.test.ts` | ✅   |
+| `renameDeveloperKey`         | `adminClient.test.ts` | ✅   |
+| `setDeveloperKeyUsageLimits` | `adminClient.test.ts` | ✅   |
 
 ## deepl-fetch/fs（文件路径版）
 

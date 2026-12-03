@@ -1,15 +1,6 @@
 import type { BinaryInput } from '../core/binary.ts';
-import { clockFrom } from '../core/clock.ts';
-import { ArgumentError } from '../core/errors.ts';
-import { HttpClient } from '../core/http-client.ts';
-import { silentLogger } from '../core/logger.ts';
-import {
-  buildRequestHeaders,
-  DEFAULT_MIN_TIMEOUT,
-  type DeepLClientOptions,
-  resolveMaxRetries,
-  resolveServerUrl,
-} from '../core/options.ts';
+import type { HttpClient } from '../core/http-client.ts';
+import type { DeepLClientOptions } from '../core/options.ts';
 import type { BaseRequestOptions, RequestOptions, WaitOptions } from '../core/request-options.ts';
 import * as documents from '../domains/document/operations.ts';
 import type {
@@ -91,6 +82,7 @@ import type {
   SourceLanguageCodeInput,
   TargetLanguageCodeInput,
 } from '../shared/language-codes.ts';
+import { checkAuthKey, createHttpClients } from './http.ts';
 
 export class DeepLClient {
   private readonly http: HttpClient;
@@ -102,24 +94,10 @@ export class DeepLClient {
   private readonly storage: HttpClient;
 
   constructor(authKey: string, options: DeepLClientOptions = {}) {
-    const key = authKey.trim();
-    if (key === '') {
-      throw new ArgumentError('authKey must be a non-empty string');
-    }
-    const headers = buildRequestHeaders(key, options);
-    const config = {
-      serverUrl: resolveServerUrl(key, options.serverUrl),
-      maxRetries: resolveMaxRetries(options.maxRetries),
-      minTimeout: options.minTimeout ?? DEFAULT_MIN_TIMEOUT,
-      fetch: options.fetch ?? globalThis.fetch,
-      clock: clockFrom(options),
-      logger: options.logger ?? silentLogger,
-    };
-    this.http = new HttpClient({ ...config, headers });
-    this.storage = new HttpClient({
-      ...config,
-      headers: new Headers({ 'User-Agent': headers.get('user-agent') ?? '' }),
-    });
+    const key = checkAuthKey(authKey, 'authKey');
+    const { api, storage } = createHttpClients(key, options.serverUrl, options);
+    this.http = api;
+    this.storage = storage;
   }
 
   private get tmClients(): tm.TranslationMemoryClients {

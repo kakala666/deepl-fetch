@@ -21,3 +21,17 @@ export function makeDeeplClient(
     [CLOCK]: clock,
   } as deepl.DeepLClientOptions);
 }
+
+/** A DeepLAdminClient that sends its requests to the fake server, on a virtual clock. */
+export function makeAdminClient(
+  server: FakeServer,
+  options?: deepl.DeepLAdminClientOptions & { adminKey?: string; clock?: Clock },
+): deepl.DeepLAdminClient {
+  const { adminKey = 'k:adm', clock = virtualClock(), ...clientOptions } = options ?? {};
+  return new deepl.DeepLAdminClient(adminKey, {
+    serverUrl,
+    fetch: server.fetch,
+    ...clientOptions,
+    [CLOCK]: clock,
+  } as deepl.DeepLAdminClientOptions);
+}

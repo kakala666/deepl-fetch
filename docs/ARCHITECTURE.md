@@ -69,10 +69,9 @@ src/
 │  ├─ style-profiles/        # /v3/style_profiles
 │  ├─ translation-memory/    # /v3/translation_memories
 │  ├─ spoken-terms/          # /v3/spoken-terms
-│  └─ admin/
-│     ├─ developer-keys/     # /v2/admin/developer-keys
-│     └─ analytics/          # /v2/admin/analytics
+│  └─ admin/                 # /v2/admin/developer-keys、/v2/admin/analytics
 ├─ clients/
+│  ├─ http.ts                # 搭建 API 客户端与存储客户端（不带认证 Key）
 │  ├─ deepl-client.ts
 │  └─ admin-client.ts
 └─ fs/

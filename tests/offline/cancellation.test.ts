@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { realClock } from '../../src/core/clock.ts';
 import * as deepl from '../../src/index.ts';
-import { makeDeeplClient } from '../helpers/clients.ts';
+import { makeAdminClient, makeDeeplClient } from '../helpers/clients.ts';
 import { fakeServer } from '../helpers/fake-server.ts';
 import { collectingStream } from '../helpers/streams.ts';
 
@@ -21,6 +21,18 @@ describe('signal option', () => {
 
     const error = await makeDeeplClient(server)
       .getUsage({ signal })
+      .catch((e) => e);
+
+    expect(error).toBe(reason);
+  });
+
+  it('cancels the DeepLAdminClient request in flight', async () => {
+    const server = fakeServer();
+    server.on('GET', '/v2/admin/developer-keys').hangs();
+    const { signal, reason } = abortAfter(50);
+
+    const error = await makeAdminClient(server)
+      .listDeveloperKeys({ signal })
       .catch((e) => e);
 
     expect(error).toBe(reason);
