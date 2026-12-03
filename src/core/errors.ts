@@ -23,6 +23,14 @@ export class QuotaExceededError extends DeepLError {}
 
 export class TooManyRequestsError extends DeepLError {}
 
+/** Thrown when a request failed without an HTTP response: network failures and timeouts. */
+export class ConnectionError extends DeepLError {
+  constructor(message: string, shouldRetry?: boolean, error?: Error) {
+    super(message, error);
+    this.shouldRetry = shouldRetry ?? false;
+  }
+}
+
 /** Thrown when the API answers HTTP 404: the requested resource does not exist. */
 export class NotFoundError extends DeepLError {}
 

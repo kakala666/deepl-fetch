@@ -36,12 +36,12 @@
     }
   },
   "scripts": {
-    "test": "bun test",
+    "test": "bun test --concurrent --max-concurrency=64",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "build": "tsc -p tsconfig.build.json",
-    "check": "bun run typecheck && bun run lint && bun test"
+    "check": "bun run typecheck && bun run lint && bun run test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

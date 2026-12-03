@@ -2,6 +2,7 @@ export { DeepLClient } from './clients/deepl-client.ts';
 export {
   ArgumentError,
   AuthorizationError,
+  ConnectionError,
   DeepLError,
   DocumentNotReadyError,
   NotFoundError,
