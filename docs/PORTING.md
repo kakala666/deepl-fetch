@@ -8,10 +8,10 @@
 
 | 模块                                                             | 参考测试                     | 状态 |
 | ---------------------------------------------------------------- | ---------------------------- | ---- |
-| 错误类（`DeepLError` 及子类）                                    | `errors.test.ts`             | 🟨   |
-| HTTP 客户端（重试、退避、超时、错误映射）                        | `httpClient.test.ts`         | 🟨   |
-| 客户端选项（serverUrl、:fx、headers、appInfo、sendPlatformInfo） | `deeplClientOptions.test.ts` | 🟨   |
-| 取消（`AbortSignal`）                                            | `cancellation.test.ts`       | 🟨   |
+| 错误类（`DeepLError` 及子类）                                    | `errors.test.ts`             | ✅   |
+| HTTP 客户端（重试、退避、超时、错误映射）                        | `httpClient.test.ts`         | ✅   |
+| 客户端选项（serverUrl、:fx、headers、appInfo、sendPlatformInfo） | `deeplClientOptions.test.ts` | ✅   |
+| 取消（`AbortSignal`）                                            | `cancellation.test.ts`       | ✅   |
 | 代理（Bun / Deno / Node 提示）                                   | `realApi/proxy.test.ts`      | ✅   |
 | `isFreeAccountAuthKey`                                           | —                            | ✅   |
 | `GlossaryEntries`                                                | `glossaries.test.ts`         | ✅   |

@@ -40,8 +40,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "build": "tsc -p tsconfig.build.json",
-    "check": "bun run typecheck && bun run lint && bun run test"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && bun scripts/fix-declarations.ts dist",
+    "smoke:node": "node tests/runtime/node-smoke.mjs",
+    "check": "bun run typecheck && bun run lint && bun run test",
+    "prepublishOnly": "bun run check && bun run build && bun run smoke:node"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
