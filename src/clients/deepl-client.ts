@@ -7,6 +7,7 @@ import {
   resolveMaxRetries,
   resolveServerUrl,
 } from '../core/options.ts';
+import type { RequestOptions } from '../core/request-options.ts';
 import * as usage from '../domains/usage/operations.ts';
 import type { Usage } from '../domains/usage/types.ts';
 
@@ -27,8 +28,13 @@ export class DeepLClient {
     });
   }
 
-  /** Queries character and document usage during the current billing period. */
-  getUsage(): Promise<Usage> {
-    return usage.getUsage(this.http);
+  /**
+   * Queries usage during the current billing period: character usage, and for API Pro accounts
+   * also this key's character usage, speech minutes, per-product usage and the period's dates.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @return Fulfills with Usage object on success.
+   */
+  getUsage(options?: RequestOptions): Promise<Usage> {
+    return usage.getUsage(this.http, options);
   }
 }

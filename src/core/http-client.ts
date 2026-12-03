@@ -7,6 +7,7 @@ export interface HttpRequest {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   errorContext?: ErrorContext;
+  signal?: AbortSignal | undefined;
 }
 
 export interface HttpClientConfig {
@@ -26,12 +27,18 @@ function shouldRetry(result: AttemptResult): boolean {
 /**
  * A timer that aborts its signal when it runs out; `restart` gives it its full time again.
  * It bounds an attempt until the response headers arrive, and then each pause in the body.
+ * Its signal also aborts, with the caller's reason, when the caller's signal does.
  */
 class IdleTimeout {
   private readonly controller = new AbortController();
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly onCallerAbort = () => this.controller.abort(this.callerSignal?.reason);
 
-  constructor(private readonly ms: number) {
+  constructor(
+    private readonly ms: number,
+    private readonly callerSignal: AbortSignal | undefined,
+  ) {
+    callerSignal?.addEventListener('abort', this.onCallerAbort, { once: true });
     this.restart();
   }
 
@@ -49,6 +56,7 @@ class IdleTimeout {
 
   clear(): void {
     clearTimeout(this.timer);
+    this.callerSignal?.removeEventListener('abort', this.onCallerAbort);
   }
 }
 
@@ -85,13 +93,14 @@ export class HttpClient {
    * body of a 2xx response; throws a DeepLError otherwise.
    */
   async request(request: HttpRequest): Promise<string> {
+    request.signal?.throwIfAborted();
     const backoff = new BackoffTimer();
     let result: AttemptResult;
     for (;;) {
       const timeoutMs = Math.max(this.config.minTimeout, backoff.timeUntilDeadline());
       result = await this.attempt(request, timeoutMs);
       if (!shouldRetry(result) || backoff.numRetries >= this.config.maxRetries) break;
-      await backoff.sleepUntilDeadline();
+      await backoff.sleepUntilDeadline(request.signal);
     }
     if ('error' in result) throw result.error;
     throwForStatus(result.status, result.content, request.errorContext ?? 'default');
@@ -100,7 +109,7 @@ export class HttpClient {
 
   private async attempt(request: HttpRequest, timeoutMs: number): Promise<AttemptResult> {
     const url = new URL(request.path, this.config.serverUrl);
-    const timeout = new IdleTimeout(timeoutMs);
+    const timeout = new IdleTimeout(timeoutMs, request.signal);
     try {
       const response = await this.config.fetch(url, {
         method: request.method,
@@ -111,6 +120,8 @@ export class HttpClient {
       timeout.restart();
       return { status: response.status, content: await readText(response, timeout) };
     } catch (error) {
+      // Caller cancellation is never wrapped or retried.
+      if (request.signal?.aborted) throw request.signal.reason;
       if (timeout.signal.aborted && timeout.signal.reason instanceof ConnectionError) {
         return { error: timeout.signal.reason };
       }

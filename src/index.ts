@@ -15,4 +15,5 @@ export {
   isFreeAccountAuthKey,
 } from './core/options.ts';
 export type { AppInfo } from './core/platform.ts';
+export type { RequestOptions } from './core/request-options.ts';
 export type { Usage, UsageDetail, UsageProduct } from './domains/usage/types.ts';
