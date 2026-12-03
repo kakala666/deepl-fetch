@@ -103,16 +103,16 @@
 
 | 方法                               | 参考测试             | 状态 |
 | ---------------------------------- | -------------------- | ---- |
-| `getAllStyleRules`                 | `styleRules.test.ts` | ⬜   |
-| `createStyleRule`                  | `styleRules.test.ts` | ⬜   |
-| `getStyleRule`                     | `styleRules.test.ts` | ⬜   |
-| `updateStyleRuleName`              | `styleRules.test.ts` | ⬜   |
-| `deleteStyleRule`                  | `styleRules.test.ts` | ⬜   |
-| `updateStyleRuleConfiguredRules`   | `styleRules.test.ts` | ⬜   |
-| `createStyleRuleCustomInstruction` | `styleRules.test.ts` | ⬜   |
-| `getStyleRuleCustomInstruction`    | `styleRules.test.ts` | ⬜   |
-| `updateStyleRuleCustomInstruction` | `styleRules.test.ts` | ⬜   |
-| `deleteStyleRuleCustomInstruction` | `styleRules.test.ts` | ⬜   |
+| `getAllStyleRules`                 | `styleRules.test.ts` | ✅   |
+| `createStyleRule`                  | `styleRules.test.ts` | ✅   |
+| `getStyleRule`                     | `styleRules.test.ts` | ✅   |
+| `updateStyleRuleName`              | `styleRules.test.ts` | ✅   |
+| `deleteStyleRule`                  | `styleRules.test.ts` | ✅   |
+| `updateStyleRuleConfiguredRules`   | `styleRules.test.ts` | ✅   |
+| `createStyleRuleCustomInstruction` | `styleRules.test.ts` | ✅   |
+| `getStyleRuleCustomInstruction`    | `styleRules.test.ts` | ✅   |
+| `updateStyleRuleCustomInstruction` | `styleRules.test.ts` | ✅   |
+| `deleteStyleRuleCustomInstruction` | `styleRules.test.ts` | ✅   |
 
 ### style-profiles
 

@@ -53,6 +53,12 @@ const creates: [string, (client: deepl.DeepLClient) => Promise<unknown>, unknown
     (c) => c.createSpokenTerms('s', [{ lang: 'en', entries: ['a'] }]),
     { spoken_terms_id: 's-1', name: 's', creation_time: '2026-10-23T17:15:53Z' },
   ],
+  ['/v3/style_rules', (c) => c.createStyleRule('r', 'en'), { style_id: 's-1' }],
+  [
+    '/v3/style_rules/s-1/custom_instructions',
+    (c) => c.createStyleRuleCustomInstruction('s-1', 'l', 'p'),
+    { id: 'i-1', label: 'l', prompt: 'p' },
+  ],
 ];
 
 describe.each(creates)('POST %s', (path, create, reply) => {

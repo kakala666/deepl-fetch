@@ -46,6 +46,17 @@ import type {
   SpokenTermsList,
   UpdateSpokenTermsOptions,
 } from '../domains/spoken-terms/types.ts';
+import * as styleRules from '../domains/style-rules/operations.ts';
+import type {
+  CreateStyleRuleCustomInstructionOptions,
+  CreateStyleRuleOptions,
+  CustomInstruction,
+  CustomInstructionRequestBody,
+  StyleRuleInfo,
+  UpdateStyleRuleConfiguredRulesOptions,
+  UpdateStyleRuleCustomInstructionOptions,
+  UpdateStyleRuleNameOptions,
+} from '../domains/style-rules/types.ts';
 import * as translate from '../domains/translate/operations.ts';
 import type { TextResult, TranslateTextOptions } from '../domains/translate/types.ts';
 import * as usage from '../domains/usage/operations.ts';
@@ -57,7 +68,7 @@ import type {
   WriteResult,
 } from '../domains/write/types.ts';
 import type { GlossaryEntries } from '../shared/glossary-entries.ts';
-import type { GlossaryId } from '../shared/ids.ts';
+import type { GlossaryId, StyleId } from '../shared/ids.ts';
 import type {
   LanguageCodeInput,
   SourceLanguageCodeInput,
@@ -745,5 +756,194 @@ export class DeepLClient {
     options?: RequestOptions,
   ): Promise<void> {
     return spokenTerms.deleteSpokenTermsList(this.http, collection, lang, options);
+  }
+
+  /**
+   * Retrieves a list of all style rules available for the authenticated user.
+   * @param page Page number for pagination, 0-indexed (optional).
+   * @param pageSize Number of items per page (optional).
+   * @param detailed Whether to include detailed configuration rules in the `configuredRules`
+   *     property (optional).
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   * @returns An array of objects containing details about each style rule.
+   */
+  getAllStyleRules(
+    page?: number,
+    pageSize?: number,
+    detailed?: boolean,
+    options?: RequestOptions,
+  ): Promise<StyleRuleInfo[]> {
+    return styleRules.getAllStyleRules(this.http, page, pageSize, detailed, options);
+  }
+
+  /**
+   * Creates a style rule list.
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * @param name Name of the style rule list.
+   * @param language Language code of the style rule list.
+   * @param configuredRules The predefined rules to enable, with the API's snake_case names:
+   *     a map from category to a map from rule to its setting (optional).
+   * @param customInstructions Custom instructions of the list (optional).
+   * @param options Optional `signal` and `extraBodyParameters`.
+   * @returns The created style rule list.
+   * @throws {ArgumentError} If the name or language is empty.
+   */
+  createStyleRule(
+    name: string,
+    language: string,
+    configuredRules?: Record<string, Record<string, string>>,
+    customInstructions?: CustomInstructionRequestBody[],
+    options?: CreateStyleRuleOptions,
+  ): Promise<StyleRuleInfo> {
+    return styleRules.createStyleRule(
+      this.http,
+      name,
+      language,
+      configuredRules,
+      customInstructions,
+      options,
+    );
+  }
+
+  /**
+   * Retrieves a style rule list.
+   * @param styleRule The ID of the style rule list, or a StyleRuleInfo.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  getStyleRule(
+    styleRule: StyleId | StyleRuleInfo,
+    options?: RequestOptions,
+  ): Promise<StyleRuleInfo> {
+    return styleRules.getStyleRule(this.http, styleRule, options);
+  }
+
+  /**
+   * Renames a style rule list.
+   * @param styleRule The ID of the style rule list, or a StyleRuleInfo.
+   * @param name The new name.
+   * @param options Optional `signal` and `extraBodyParameters`.
+   */
+  updateStyleRuleName(
+    styleRule: StyleId | StyleRuleInfo,
+    name: string,
+    options?: UpdateStyleRuleNameOptions,
+  ): Promise<StyleRuleInfo> {
+    return styleRules.updateStyleRuleName(this.http, styleRule, name, options);
+  }
+
+  /**
+   * Deletes a style rule list.
+   * @param styleRule The ID of the style rule list, or a StyleRuleInfo.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  deleteStyleRule(styleRule: StyleId | StyleRuleInfo, options?: RequestOptions): Promise<void> {
+    return styleRules.deleteStyleRule(this.http, styleRule, options);
+  }
+
+  /**
+   * Replaces the predefined rules enabled in a style rule list.
+   * @param styleRule The ID of the style rule list, or a StyleRuleInfo.
+   * @param configuredRules A map from category to a map from rule to its setting, with the
+   *     API's snake_case names.
+   * @param options Optional `signal` and `extraBodyParameters`.
+   */
+  updateStyleRuleConfiguredRules(
+    styleRule: StyleId | StyleRuleInfo,
+    configuredRules: Record<string, Record<string, string>>,
+    options?: UpdateStyleRuleConfiguredRulesOptions,
+  ): Promise<StyleRuleInfo> {
+    return styleRules.updateStyleRuleConfiguredRules(
+      this.http,
+      styleRule,
+      configuredRules,
+      options,
+    );
+  }
+
+  /**
+   * Adds a custom instruction to a style rule list.
+   * The create request is retried only when it was not sent, so a retry never duplicates it.
+   * @param styleRule The ID of the style rule list, or a StyleRuleInfo.
+   * @param label Label of the instruction.
+   * @param prompt Prompt text of the instruction.
+   * @param sourceLanguage Source language code the instruction applies to (optional).
+   * @param options Optional `signal` and `extraBodyParameters`.
+   */
+  createStyleRuleCustomInstruction(
+    styleRule: StyleId | StyleRuleInfo,
+    label: string,
+    prompt: string,
+    sourceLanguage?: string,
+    options?: CreateStyleRuleCustomInstructionOptions,
+  ): Promise<CustomInstruction> {
+    return styleRules.createStyleRuleCustomInstruction(
+      this.http,
+      styleRule,
+      label,
+      prompt,
+      sourceLanguage,
+      options,
+    );
+  }
+
+  /**
+   * Retrieves a custom instruction of a style rule list.
+   * @param styleRule The ID of the style rule list, or a StyleRuleInfo.
+   * @param instructionId The ID of the instruction, or a CustomInstruction.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  getStyleRuleCustomInstruction(
+    styleRule: StyleId | StyleRuleInfo,
+    instructionId: string | CustomInstruction,
+    options?: RequestOptions,
+  ): Promise<CustomInstruction> {
+    return styleRules.getStyleRuleCustomInstruction(this.http, styleRule, instructionId, options);
+  }
+
+  /**
+   * Replaces a custom instruction of a style rule list.
+   * @param styleRule The ID of the style rule list, or a StyleRuleInfo.
+   * @param instructionId The ID of the instruction, or a CustomInstruction.
+   * @param label New label of the instruction.
+   * @param prompt New prompt text of the instruction.
+   * @param sourceLanguage Source language code the instruction applies to (optional).
+   * @param options Optional `signal` and `extraBodyParameters`.
+   */
+  updateStyleRuleCustomInstruction(
+    styleRule: StyleId | StyleRuleInfo,
+    instructionId: string | CustomInstruction,
+    label: string,
+    prompt: string,
+    sourceLanguage?: string,
+    options?: UpdateStyleRuleCustomInstructionOptions,
+  ): Promise<CustomInstruction> {
+    return styleRules.updateStyleRuleCustomInstruction(
+      this.http,
+      styleRule,
+      instructionId,
+      label,
+      prompt,
+      sourceLanguage,
+      options,
+    );
+  }
+
+  /**
+   * Deletes a custom instruction of a style rule list.
+   * @param styleRule The ID of the style rule list, or a StyleRuleInfo.
+   * @param instructionId The ID of the instruction, or a CustomInstruction.
+   * @param options Optional `signal` to cancel the request, see {@link RequestOptions}.
+   */
+  deleteStyleRuleCustomInstruction(
+    styleRule: StyleId | StyleRuleInfo,
+    instructionId: string | CustomInstruction,
+    options?: RequestOptions,
+  ): Promise<void> {
+    return styleRules.deleteStyleRuleCustomInstruction(
+      this.http,
+      styleRule,
+      instructionId,
+      options,
+    );
   }
 }
